@@ -118,6 +118,8 @@
     <div class="line"><span class="tag">🌑 紧张追逐 · 压低声音、越念越快</span>「快跑！身后的脚步声越来越近了——别回头，桥就在前面，千万别停下！」</div>
     <div class="line"><span class="tag">🎻 欢乐庆典 · 放开嗓子笑出来</span>「我们赢啦！巨龙被打败了！今晚酒馆所有人的酒，我请客——干杯！」</div>
     <div class="line"><span class="tag">🌧️ 悲伤告别 · 放慢、带一点哽咽</span>「对不起……我没能陪你走完最后这一程。答应我，替我看看明天的日出。」</div>
+    <div class="line"><span class="tag">😱 恐惧尖叫 · 声音发抖、气息急促</span>「它……它就在门后面！我听见它的呼吸了——别开门，求你别开门！」</div>
+    <div class="line"><span class="tag">🤣 幽默吐槽 · 笑着念</span>「伟大的勇者啊，你刚才那一剑……砍中了自己的影子。影子表示很受伤。」</div>
   </div>
 
   <p class="note">🔒 隐私：所有分析都在这台设备上完成，音频不会上传、不会保存。<br>
@@ -135,7 +137,11 @@ var TONES = {
   tense:    { zh:"紧张", emoji:"🌑", valence:-0.35, arousal:0.80, base:{tempo:96,  density:0.55, brightness:0.45, gainDb:-10}, layers:"低音弦乐 · 心跳鼓 · 风声" },
   sad:      { zh:"悲伤", emoji:"🌧️", valence:-0.80, arousal:0.25, base:{tempo:52,  density:0.20, brightness:0.25, gainDb:-16}, layers:"大提琴独奏 · 雨声 · 远钟" },
   angry:    { zh:"愤怒", emoji:"🔥", valence:-0.75, arousal:0.95, base:{tempo:140, density:0.85, brightness:0.70, gainDb:-5 }, layers:"战鼓 · 铜管重击 · 雷声" },
-  surprise: { zh:"惊讶", emoji:"✨", valence: 0.30, arousal:0.90, base:{tempo:120, density:0.60, brightness:0.90, gainDb:-7 }, layers:"竖琴滑奏 · 风铃 · 静默后一击" }
+  surprise: { zh:"惊讶", emoji:"✨", valence: 0.30, arousal:0.90, base:{tempo:120, density:0.60, brightness:0.90, gainDb:-7 }, layers:"竖琴滑奏 · 风铃 · 静默后一击" },
+  fear:     { zh:"恐惧", emoji:"😱", valence:-0.55, arousal:0.88, base:{tempo:88,  density:0.40, brightness:0.30, gainDb:-9 }, layers:"不协和弦乐 · 吱呀木门 · 低频脉冲" },
+  disgust:  { zh:"厌恶", emoji:"🤢", valence:-0.70, arousal:0.55, base:{tempo:70,  density:0.35, brightness:0.30, gainDb:-12}, layers:"冒泡沼泽 · 苍蝇嗡嗡 · 闷号角" },
+  awe:      { zh:"敬畏", emoji:"🌌", valence: 0.45, arousal:0.45, base:{tempo:66,  density:0.40, brightness:0.65, gainDb:-11}, layers:"合唱铺底 · 水晶风铃 · 深沉钟声" },
+  humor:    { zh:"幽默", emoji:"🤣", valence: 0.75, arousal:0.55, base:{tempo:124, density:0.60, brightness:0.85, gainDb:-8 }, layers:"拨弦 · 滑音哨 · 酒馆笑声" }
 };
 var INTENSITY_MOD = {
   1:{tempo:-8,  density:-0.15, brightness:-0.10, gainDb:-4},
