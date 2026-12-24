@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>回声酒馆 · 麦克风情绪测试</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(180deg, #1d1430 0%, #2b1a3e 55%, #3a2140 100%);
+    color: #f3e9d2; min-height: 100vh;
+    display: flex; justify-content: center;
+  }
+  .app { width: 100%; max-width: 420px; padding: 18px 16px 32px; }
+  h1 { font-size: 24px; text-align: center; letter-spacing: 2px; }
+  .sub { text-align: center; color: #cbb8e0; font-size: 13px; margin: 6px 0 16px; line-height: 1.6; }
+  .card {
+    background: rgba(255,255,255,.06); border: 1px solid rgba(243,201,105,.25);
+    border-radius: 16px; padding: 14px; margin-bottom: 12px;
+  }
+  canvas#wave { width: 100%; height: 84px; display: block; background: rgba(0,0,0,.25); border-radius: 10px; }
+  .btnrow { display: flex; gap: 10px; margin-top: 12px; }
+  button {
+    flex: 1; border: none; border-radius: 12px; padding: 14px 10px;
+    font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  #startBtn { background: linear-gradient(135deg, #f3c969, #e08a3c); color: #3a2140; }
+  #startBtn.on { background: linear-gradient(135deg, #e06a6a, #b83a3a); color: #fff; }
+  #muteBtn { flex: 0 0 92px; background: rgba(255,255,255,.12); color: #f3e9d2; font-size: 14px; }
+  #muteBtn.muted { opacity: .45; }
+  .err { display: none; background: rgba(184,58,58,.25); border: 1px solid #e06a6a;
+         border-radius: 12px; padding: 12px; font-size: 14px; line-height: 1.7; margin-bottom: 12px; }
+  .tone { text-align: center; padding: 6px 0 2px; }
+  .tone .emoji { font-size: 52px; line-height: 1.15; }
+  .tone .name { font-size: 30px; font-weight: 800; letter-spacing: 4px; }
+  .tone .dots { font-size: 18px; color: #f3c969; letter-spacing: 6px; margin-top: 2px; }
+  .tone.dim { opacity: .4; }
+  .bar { height: 10px; background: rgba(255,255,255,.12); border-radius: 6px; overflow: hidden; margin-top: 6px; }
+  .bar > div { height: 100%; border-radius: 6px; transition: width .25s ease; }
+  .label { display: flex; justify-content: space-between; font-size: 13px; color: #cbb8e0; margin-top: 12px; }
+  .label b { color: #f3e9d2; font-variant-numeric: tabular-nums; }
+  #confFill { background: linear-gradient(90deg, #e08a3c, #f3c969); }
+  #aroFill  { background: linear-gradient(90deg, #7a5fd0, #e06a9a); }
+  #valFill  { background: linear-gradient(90deg, #4a7ad0, #6ad0a8); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; font-size: 13px; }
+  .grid .k { color: #cbb8e0; }
+  .grid .v { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  h2 { font-size: 15px; letter-spacing: 2px; color: #f3c969; margin-bottom: 10px; }
+  .params .label { margin-top: 9px; }
+  .pbar { height: 8px; background: rgba(255,255,255,.12); border-radius: 5px; overflow: hidden; margin-top: 4px; }
+  .pbar > div { height: 100%; background: #b48ae0; border-radius: 5px; transition: width .3s ease; }
+  .layers { font-size: 13px; color: #cbb8e0; margin-top: 10px; line-height: 1.6; }
+  .line {
+    border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 11px 12px;
+    margin-bottom: 9px; cursor: pointer; line-height: 1.65; font-size: 15px;
+  }
+  .line .tag { font-size: 12px; color: #f3c969; letter-spacing: 1px; display: block; margin-bottom: 3px; }
+  .line.active { border-color: #f3c969; background: rgba(243,201,105,.12); }
+  .note { font-size: 12.5px; color: #a98fc4; line-height: 1.75; text-align: center; padding: 0 6px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🎙️ 回声酒馆</h1>
+  <p class="sub">麦克风情绪测试 · SER 重写版<br>念出旁白，酒馆的音景会跟着你的语气变</p>
+
+  <div class="err" id="errBox"></div>
+
+  <div class="card">
+    <canvas id="wave" width="760" height="168"></canvas>
+    <div class="btnrow">
+      <button id="startBtn">开始录音测试</button>
+      <button id="muteBtn">🔊 音景开</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tone dim" id="toneBox">
+      <div class="emoji" id="toneEmoji">🎧</div>
+      <div class="name" id="toneName">等待说话</div>
+      <div class="dots" id="toneDots">○○○</div>
+    </div>
+    <div class="label"><span>置信度</span><b id="confVal">—</b></div>
+    <div class="bar"><div id="confFill" style="width:0%"></div></div>
+    <div class="label"><span>唤醒度 arousal（平静 → 激动）</span><b id="aroVal">—</b></div>
+    <div class="bar"><div id="aroFill" style="width:0%"></div></div>
+    <div class="label"><span>效价 valence（低落 → 明亮）</span><b id="valVal">—</b></div>
+    <div class="bar"><div id="valFill" style="width:50%"></div></div>
+  </div>
+
+  <div class="card">
+    <h2>🎚️ 实时韵律特征</h2>
+    <div class="grid">
+      <span class="k">音量</span><span class="v" id="fDb">— dB</span>
+      <span class="k">音高</span><span class="v" id="fPitch">— Hz</span>
+      <span class="k">明亮度（谱质心）</span><span class="v" id="fCent">— Hz</span>
+      <span class="k">过零率</span><span class="v" id="fZcr">—</span>
+      <span class="k">能量动态</span><span class="v" id="fDyn">—</span>
+      <span class="k">发声占比</span><span class="v" id="fVoiced">—</span>
+    </div>
+  </div>
+
+  <div class="card params">
+    <h2>🪕 建议音景（codebook v2）</h2>
+    <div class="label"><span>速度 tempo</span><b id="pTempo">— BPM</b></div>
+    <div class="pbar"><div id="pTempoBar" style="width:0%"></div></div>
+    <div class="label"><span>密度 density</span><b id="pDensity">—</b></div>
+    <div class="pbar"><div id="pDensityBar" style="width:0%"></div></div>
+    <div class="label"><span>亮度 brightness</span><b id="pBright">—</b></div>
+    <div class="pbar"><div id="pBrightBar" style="width:0%"></div></div>
+    <p class="layers" id="pLayers">开始说话后，这里会显示匹配的音景层。</p>
+  </div>
+
+  <div class="card">
+    <h2>📜 朗读测试台词（点一条，入戏念出来）</h2>
+    <div class="line"><span class="tag">🌿 平静旁白 · 轻声慢读</span>「夜幕降临，冒险者们在篝火旁坐下，远处传来潺潺的溪水声，一切都很安宁。」</div>
+    <div class="line"><span class="tag">🌑 紧张追逐 · 压低声音、越念越快</span>「快跑！身后的脚步声越来越近了——别回头，桥就在前面，千万别停下！」</div>
+    <div class="line"><span class="tag">🎻 欢乐庆典 · 放开嗓子笑出来</span>「我们赢啦！巨龙被打败了！今晚酒馆所有人的酒，我请客——干杯！」</div>
+    <div class="line"><span class="tag">🌧️ 悲伤告别 · 放慢、带一点哽咽</span>「对不起……我没能陪你走完最后这一程。答应我，替我看看明天的日出。」</div>
+  </div>
+
+  <p class="note">🔒 隐私：所有分析都在这台设备上完成，音频不会上传、不会保存。<br>
+  这是韵律基线（与 Python 版同一套公式），不是训练好的情绪模型；<br>
+  emotion2vec+ / SenseVoice 后端接上后，判定会更准。<br>
+  建议戴耳机测试，避免音景声被麦克风收回去。</p>
+</div>
+
+<script>
+"use strict";
+/* ===== codebook v2 (mirrors ser-rewrite/codebook_v2.json) ===== */
+var TONES = {
+  calm:     { zh:"平静", emoji:"🌿", valence: 0.20, arousal:0.15, base:{tempo:60,  density:0.25, brightness:0.35, gainDb:-14}, layers:"柔和铺底 · 远处鸟鸣 · 潺潺溪水" },
+  joy:      { zh:"欢乐", emoji:"🎻", valence: 0.85, arousal:0.70, base:{tempo:112, density:0.65, brightness:0.80, gainDb:-8 }, layers:"鲁特琴旋律 · 酒馆人声 · 手鼓" },
+  tense:    { zh:"紧张", emoji:"🌑", valence:-0.35, arousal:0.80, base:{tempo:96,  density:0.55, brightness:0.45, gainDb:-10}, layers:"低音弦乐 · 心跳鼓 · 风声" },
+  sad:      { zh:"悲伤", emoji:"🌧️", valence:-0.80, arousal:0.25, base:{tempo:52,  density:0.20, brightness:0.25, gainDb:-16}, layers:"大提琴独奏 · 雨声 · 远钟" },
+  angry:    { zh:"愤怒", emoji:"🔥", valence:-0.75, arousal:0.95, base:{tempo:140, density:0.85, brightness:0.70, gainDb:-5 }, layers:"战鼓 · 铜管重击 · 雷声" },
+  surprise: { zh:"惊讶", emoji:"✨", valence: 0.30, arousal:0.90, base:{tempo:120, density:0.60, brightness:0.90, gainDb:-7 }, layers:"竖琴滑奏 · 风铃 · 静默后一击" }
+};
+var INTENSITY_MOD = {
+  1:{tempo:-8,  density:-0.15, brightness:-0.10, gainDb:-4},
+  2:{tempo:0,   density:0,     brightness:0,     gainDb:0 },
+  3:{tempo:14,  density:0.20,  brightness:0.15,  gainDb:3 }
+};
+function clamp(x, lo, hi){ return Math.min(hi, Math.max(lo, x)); }
+function sigmoid(z){ return 1 / (1 + Math.exp(-clamp(z, -30, 30))); }
+function soundscapeParams(tone, intensity){
+  var b = TONES[tone].base, m = INTENSITY_MOD[intensity];
+  return {
+    tempo:      clamp(b.tempo + m.tempo, 40, 160),
+    density:    clamp(b.density + m.density, 0, 1),
+    brightness: clamp(b.brightness + m.brightness, 0, 1),
+    gainDb:     clamp(b.gainDb + m.gainDb, -24, 0)
+  };
+}
+
+/* ===== prosody features (mirror ser_engine/features.py) ===== */
+function estimatePitch(x, sr){
+  var n = x.length, mean = 0, i, lag;
+  for (i = 0; i < n; i++) mean += x[i];
+  mean /= n;
+  var energy = 0;
+  for (i = 0; i < n; i++){ var d = x[i] - mean; energy += d * d; }
+  if (Math.sqrt(energy / n) < 1e-4) return { hz:0, conf:0 };
+  var lo = Math.floor(sr / 500), hi = Math.min(Math.floor(sr / 60), n - 1);
+  var bestLag = -1, best = -Infinity;
+  var corr = new Float32Array(hi + 2);
+  for (lag = lo; lag <= hi; lag++){
+    var sum = 0;
+    for (i = 0; i + lag < n; i++) sum += (x[i] - mean) * (x[i + lag] - mean);
+    corr[lag] = sum / energy;
+    if (corr[lag] > best){ best = corr[lag]; bestLag = lag; }
+  }
+  if (bestLag < 0 || best < 0.3) return { hz:0, conf:Math.max(0, best) };
+  var shift = 0;
+  if (bestLag > lo && bestLag < hi){
+    var a = corr[bestLag - 1], b = corr[bestLag], c = corr[bestLag + 1];
+    var denom = a - 2 * b + c;
+    if (denom !== 0) shift = 0.5 * (a - c) / denom;
+  }
+  return { hz: sr / (bestLag + shift), conf: best };
+}
+
+function extractFeatures(x, sr, centroidHz){
+  var n = x.length, i, sumSq = 0, peak = 0, crossings = 0;
+  for (i = 0; i < n; i++){
+    sumSq += x[i] * x[i];
+    peak = Math.max(peak, Math.abs(x[i]));
+    if (i > 0 && (x[i] >= 0) !== (x[i - 1] >= 0)) crossings++;
+  }
+  var rms = Math.sqrt(sumSq / n);
+  /* 20 ms frames -> voiced ratio + energy variability, as in Python */
+  var frame = Math.max(1, Math.floor(sr / 50));
+  var nFrames = Math.max(1, Math.floor(n / frame));
+  var frameRms = [], f, j;
+  for (f = 0; f < nFrames; f++){
+    var s = 0;
+    for (j = 0; j < frame; j++){ var v = x[f * frame + j]; s += v * v; }
+    frameRms.push(Math.sqrt(s / frame));
+  }
+  var fMax = Math.max.apply(null, frameRms);
+  var gate = Math.max(0.01, 0.1 * fMax);
+  var voiced = 0, fMean = 0;
+  for (f = 0; f < nFrames; f++){ if (frameRms[f] > gate) voiced++; fMean += frameRms[f]; }
+  fMean /= nFrames;
+  var fVar = 0;
+  for (f = 0; f < nFrames; f++) fVar += (frameRms[f] - fMean) * (frameRms[f] - fMean);
+  var pitch = estimatePitch(x.subarray(Math.max(0, n - 4096)), sr);
+  return {
+    rms: rms,
+    rmsDb: 20 * Math.log10(rms + 1e-12),
+    peak: peak,
+    zcr: crossings / n,
+    centroidHz: centroidHz,
+    pitchHz: pitch.hz,
+    pitchConf: pitch.conf,
+    voicedRatio: voiced / nFrames,
+    energyVariability: Math.sqrt(fVar / nFrames) / (fMean + 1e-12)
+  };
+}
+
+/* ===== VA mapping + classifier (mirror ser_engine/classifier.py) ===== */
+function valenceArousal(f){
+  var loud     = sigmoid((f.rmsDb + 28) / 6);
+  var pitchN   = f.pitchHz ? sigmoid((f.pitchHz - 160) / 60) : 0.4;
+  var bright   = sigmoid((f.centroidHz - 1100) / 550);
+  var dynamics = sigmoid((f.energyVariability - 0.55) / 0.25);
+  var arousal  = clamp(0.38*loud + 0.24*pitchN + 0.20*bright + 0.18*dynamics, 0, 1);
+  var harsh    = sigmoid((f.centroidHz - 2200) / 500) * loud;
+  var darkQuiet= (1 - bright) * (1 - loud);
+  var valence  = clamp(0.55*(bright - 0.5) + 0.35*(f.voicedRatio - 0.5)
+                       - 0.9*harsh - 0.3*darkQuiet + 0.55*(pitchN - 0.5), -1, 1);
+  return { valence: valence, arousal: arousal };
+}
+function classifyVA(valence, arousal){
+  var logits = {}, tone, m = -Infinity;
+  for (tone in TONES){
+    var dv = valence - TONES[tone].valence;
+    var da = arousal - TONES[tone].arousal;
+    logits[tone] = -(dv*dv + 1.4*da*da) / 0.18;
+    if (logits[tone] > m) m = logits[tone];
+  }
+  var total = 0, scores = {}, best = null;
+  for (tone in TONES){ scores[tone] = Math.exp(logits[tone] - m); total += scores[tone]; }
+  for (tone in TONES){
+    scores[tone] /= total;
+    if (!best || scores[tone] > scores[best]) best = tone;
+  }
+  return {
+    tone: best,
+    intensity: arousal < 0.38 ? 1 : (arousal < 0.68 ? 2 : 3),
+    confidence: scores[best]
+  };
+}
+
+/* ===== generative soundscape loop ===== */
+var music = { timer:null, step:0, muted:false, params:soundscapeParams("calm", 1), valence:0.2 };
+function playNote(ctx, dest, freq, brightness, gain){
+  try {
+    var osc = ctx.createOscillator(), filter = ctx.createBiquadFilter(), g = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.value = freq;
+    filter.type = "lowpass";
+    filter.frequency.value = 400 + brightness * 2600;
+    var t = ctx.currentTime;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(gain, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    osc.connect(filter); filter.connect(g); g.connect(dest);
+    osc.start(t); osc.stop(t + 1);
+  } catch (e) { /* audio is best-effort */ }
+}
+function musicStep(ctx, dest){
+  if (!state.running || music.muted) return;
+  var p = music.params;
+  var major = [0,2,4,7,9,12,14], minor = [0,3,5,7,10,12,15];
+  var scale = music.valence < -0.2 ? minor : major;
+  var base = music.valence < -0.5 ? 174.61 : 220; /* F3 / A3 */
+  var gain = Math.min(0.10, Math.pow(10, p.gainDb / 20) * 0.35);
+  if (Math.random() < 0.35 + p.density * 0.6){
+    var deg = scale[Math.floor(Math.random() * scale.length)];
+    playNote(ctx, dest, base * Math.pow(2, deg / 12), p.brightness, gain);
+    if (p.density > 0.55 && Math.random() < 0.5)
+      playNote(ctx, dest, base * 2 * Math.pow(2, deg / 12), p.brightness, gain * 0.4);
+  }
+  if (music.step % 4 === 0) /* soft root pulse on the beat */
+    playNote(ctx, dest, base / 2, p.brightness * 0.6, gain * 0.8);
+  music.step++;
+  music.timer = setTimeout(function(){ musicStep(ctx, dest); }, 60000 / p.tempo / 2);
+}
+
+/* ===== page wiring ===== */
+var $ = function(id){ return document.getElementById(id); };
+var state = { running:false, ctx:null, stream:null, analyser:null,
+              raf:null, timer:null, smoothV:null, smoothA:null };
+
+function showError(msg){ var b = $("errBox"); b.innerHTML = msg; b.style.display = "block"; }
+function hideError(){ $("errBox").style.display = "none"; }
+
+function drawWave(){
+  var canvas = $("wave"), g = canvas.getContext("2d");
+  var W = canvas.width, H = canvas.height;
+  g.clearRect(0, 0, W, H);
+  g.strokeStyle = "rgba(243,201,105,.35)";
+  g.beginPath(); g.moveTo(0, H/2); g.lineTo(W, H/2); g.stroke();
+  if (state.analyser){
+    var data = new Float32Array(state.analyser.fftSize);
+    state.analyser.getFloatTimeDomainData(data);
+    g.strokeStyle = "#f3c969"; g.lineWidth = 2.5; g.beginPath();
+    var step = Math.ceil(data.length / W);
+    for (var px = 0; px < W; px++){
+      var v = data[px * step] || 0;
+      var y = H/2 - clamp(v, -1, 1) * (H/2 - 6);
+      if (px === 0) g.moveTo(px, y); else g.lineTo(px, y);
+    }
+    g.stroke();
+  }
+  if (state.running) state.raf = requestAnimationFrame(drawWave);
+}
+
+function spectralCentroid(analyser, sr){
+  var bins = new Float32Array(analyser.frequencyBinCount);
+  analyser.getFloatFrequencyData(bins); /* dB values */
+  var binHz = sr / analyser.fftSize, num = 0, den = 0;
+  for (var i = 1; i < bins.length; i++){
+    var freq = i * binHz;
+    if (freq > 8000) break;
+    var mag = Math.pow(10, bins[i] / 20);
+    num += freq * mag; den += mag;
+  }
+  return den > 0 ? num / den : 0;
+}
+
+function analyse(){
+  if (!state.running || !state.analyser) return;
+  var sr = state.ctx.sampleRate;
+  var buf = new Float32Array(state.analyser.fftSize);
+  state.analyser.getFloatTimeDomainData(buf);
+  var f = extractFeatures(buf, sr, spectralCentroid(state.analyser, sr));
+
+  $("fDb").textContent     = f.rmsDb.toFixed(0) + " dB";
+  $("fPitch").textContent  = f.pitchHz ? Math.round(f.pitchHz) + " Hz" : "— Hz";
+  $("fCent").textContent   = Math.round(f.centroidHz) + " Hz";
+  $("fZcr").textContent    = f.zcr.toFixed(3);
+  $("fDyn").textContent    = f.energyVariability.toFixed(2);
+  $("fVoiced").textContent = Math.round(f.voicedRatio * 100) + "%";
+
+  if (f.rmsDb < -52){ /* silence gate: hold last emotion, dimmed */
+    $("toneBox").classList.add("dim");
+    return;
+  }
+  var va = valenceArousal(f);
+  /* light smoothing so the soundscape does not flicker every 250 ms */
+  if (state.smoothV === null){ state.smoothV = va.valence; state.smoothA = va.arousal; }
+  else {
+    state.smoothV += 0.45 * (va.valence - state.smoothV);
+    state.smoothA += 0.45 * (va.arousal - state.smoothA);
+  }
+  var r = classifyVA(state.smoothV, state.smoothA);
+  var t = TONES[r.tone], p = soundscapeParams(r.tone, r.intensity);
+
+  $("toneBox").classList.remove("dim");
+  $("toneEmoji").textContent = t.emoji;
+  $("toneName").textContent  = t.zh;
+  $("toneDots").textContent  = "●".repeat(r.intensity) + "○".repeat(3 - r.intensity);
+  $("confVal").textContent   = Math.round(r.confidence * 100) + "%";
+  $("confFill").style.width  = (r.confidence * 100) + "%";
+  $("aroVal").textContent    = state.smoothA.toFixed(2);
+  $("aroFill").style.width   = (state.smoothA * 100) + "%";
+  $("valVal").textContent    = state.smoothV.toFixed(2);
+  $("valFill").style.width   = ((state.smoothV + 1) / 2 * 100) + "%";
+
+  $("pTempo").textContent      = Math.round(p.tempo) + " BPM";
+  $("pTempoBar").style.width   = ((p.tempo - 40) / 120 * 100) + "%";
+  $("pDensity").textContent    = p.density.toFixed(2);
+  $("pDensityBar").style.width = (p.density * 100) + "%";
+  $("pBright").textContent     = p.brightness.toFixed(2);
+  $("pBrightBar").style.width  = (p.brightness * 100) + "%";
+  $("pLayers").textContent     = "音景层：" + t.layers;
+
+  music.params = p;
+  music.valence = state.smoothV;
+}
+
+function stopAll(){
+  state.running = false;
+  if (state.timer) clearInterval(state.timer);
+  if (state.raf) cancelAnimationFrame(state.raf);
+  if (music.timer) clearTimeout(music.timer);
+  if (state.stream) state.stream.getTracks().forEach(function(tr){ tr.stop(); });
+  if (state.ctx) state.ctx.close().catch(function(){});
+  state.ctx = state.stream = state.analyser = null;
+  state.smoothV = state.smoothA = null;
+  var btn = $("startBtn");
+  btn.textContent = "开始录音测试"; btn.classList.remove("on");
+  $("toneBox").classList.add("dim");
+  drawWave();
+}
+
+function startAll(){
+  hideError();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    showError("这个浏览器/页面环境不支持麦克风（getUserMedia 不可用）。" +
+              "请用 https 链接或在本机浏览器直接打开这个文件再试，内嵌预览里麦克风常被拦截。");
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation:true, noiseSuppression:false, autoGainControl:false }
+  }).then(function(stream){
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      state.ctx = new AC();
+      state.stream = stream;
+      var src = state.ctx.createMediaStreamSource(stream);
+      state.analyser = state.ctx.createAnalyser();
+      state.analyser.fftSize = 8192;
+      state.analyser.smoothingTimeConstant = 0.55;
+      src.connect(state.analyser); /* analysis only — mic is NOT routed to speakers */
+      state.running = true;
+      var btn = $("startBtn");
+      btn.textContent = "⏹ 停止测试"; btn.classList.add("on");
+      drawWave();
+      analyse();
+      state.timer = setInterval(analyse, 250);
+      if (!music.muted) musicStep(state.ctx, state.ctx.destination);
+    } catch (e) {
+      showError("音频初始化失败：" + e.message);
+      stream.getTracks().forEach(function(tr){ tr.stop(); });
+    }
+  }).catch(function(err){
+    var hint = "请检查浏览器地址栏的麦克风权限，允许后重试。";
+    if (err && err.name === "NotFoundError") hint = "没有找到麦克风设备。";
+    if (err && err.name === "NotReadableError") hint = "麦克风正被其他应用占用，关掉它再试。";
+    showError("🎙️ 麦克风没有打开（" + (err && err.name ? err.name : "未知错误") + "）。" + hint +
+              "<br>如果是在聊天内嵌预览里打开的，麦克风通常会被拦截——请把文件存下来用浏览器直接打开，或用 https 链接访问。");
+  });
+}
+
+$("startBtn").addEventListener("click", function(){
+  if (state.running) stopAll(); else startAll();
+});
+$("muteBtn").addEventListener("click", function(){
+  music.muted = !music.muted;
+  this.textContent = music.muted ? "🔇 音景关" : "🔊 音景开";
+  this.classList.toggle("muted", music.muted);
+  if (music.muted && music.timer) clearTimeout(music.timer);
+  if (!music.muted && state.running && state.ctx) musicStep(state.ctx, state.ctx.destination);
+});
+var lines = document.querySelectorAll(".line");
+lines.forEach(function(el){
+  el.addEventListener("click", function(){
+    lines.forEach(function(o){ o.classList.remove("active"); });
+    el.classList.add("active");
+  });
+});
+drawWave();
+</script>
+</body>
+</html>
