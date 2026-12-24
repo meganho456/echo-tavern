@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>回声酒馆 · 情绪彩色字幕</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:linear-gradient(180deg,#17102a,#2b1a3e 55%,#3a2140);color:#f3e9d2;min-height:100vh;
+    display:flex;justify-content:center}
+  .app{width:100%;max-width:760px;padding:18px 16px 36px}
+  h1{font-size:26px;text-align:center;letter-spacing:2px}
+  .sub{text-align:center;color:#cbb8e0;font-size:13.5px;margin:7px 0 16px;line-height:1.65}
+  .card{background:rgba(255,255,255,.06);border:1px solid rgba(243,201,105,.25);
+    border-radius:16px;padding:14px;margin-bottom:12px}
+  h2{font-size:15px;letter-spacing:2px;color:#f3c969;margin-bottom:10px}
+  .btnrow{display:flex;gap:9px;flex-wrap:wrap}
+  button{border:none;border-radius:12px;padding:13px 14px;font-size:15px;font-weight:700;
+    cursor:pointer;font-family:inherit;background:rgba(255,255,255,.13);color:#f3e9d2}
+  button.primary{background:linear-gradient(135deg,#f3c969,#e08a3c);color:#3a2140}
+  button.on{background:linear-gradient(135deg,#e06a6a,#b83a3a);color:#fff}
+  button:disabled{opacity:.45;cursor:default}
+  select,input[type=text]{font-family:inherit;font-size:15px;border-radius:10px;
+    border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:#f3e9d2;padding:12px}
+  .status{font-size:13px;color:#cbb8e0;line-height:1.7;margin-top:10px}
+  .err{display:none;background:rgba(184,58,58,.25);border:1px solid #e06a6a;border-radius:12px;
+    padding:12px;font-size:14px;line-height:1.7;margin-bottom:12px}
+
+  /* caption stage */
+  #stage{background:#0b0716;border:2px solid rgba(243,201,105,.4);border-radius:18px;
+    min-height:230px;padding:26px 22px;display:flex;flex-direction:column;justify-content:flex-end;
+    overflow:hidden}
+  #speaker{font-size:14px;letter-spacing:3px;color:#f3c969;min-height:20px;margin-bottom:8px}
+  #captions{font-size:34px;line-height:1.55;font-weight:700;word-break:break-word}
+  #captions .w{transition:color .25s ease,opacity .25s ease}
+  #captions .interim{opacity:.65;font-style:italic}
+  #captions .placeholder{color:#8d7bb0;font-size:20px;font-weight:400}
+  .history{margin-top:14px;font-size:16px;line-height:1.7;color:#cbb8e0;max-height:120px;overflow-y:auto}
+  .history div{padding:2px 0;border-bottom:1px dashed rgba(255,255,255,.08)}
+
+  /* current tone panel */
+  .tonepanel{display:flex;align-items:center;gap:16px}
+  #toneEmoji{font-size:52px;line-height:1}
+  #toneName{font-size:28px;font-weight:800;letter-spacing:3px}
+  #toneMeta{font-size:13px;color:#cbb8e0;margin-top:3px}
+  .bars{display:flex;align-items:flex-end;gap:4px;height:34px;margin-left:auto}
+  .bars i{width:12px;border-radius:3px;background:rgba(255,255,255,.15);display:block}
+  .bars i:nth-child(1){height:12px}.bars i:nth-child(2){height:22px}.bars i:nth-child(3){height:34px}
+  .bars i.lit{background:#f3c969}
+  canvas#wave{width:100%;height:56px;display:block;background:rgba(0,0,0,.25);border-radius:10px;margin-top:12px}
+
+  /* legend */
+  .legend{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:2px solid transparent;border-radius:999px;padding:7px 13px;font-size:14px;font-weight:700;
+    cursor:pointer;background:rgba(0,0,0,.35)}
+  .chip.sel{border-color:#fff}
+  .typedrow{display:flex;gap:9px;margin-top:12px}
+  .typedrow input{flex:1;min-width:0}
+  .progress{height:8px;background:rgba(255,255,255,.12);border-radius:5px;overflow:hidden;margin-top:12px}
+  .progress>div{height:100%;width:0;background:linear-gradient(90deg,#e08a3c,#f3c969)}
+  footer{font-size:12.5px;color:#a98fc4;line-height:1.85;padding:4px 6px}
+  footer code{background:rgba(0,0,0,.4);padding:1px 6px;border-radius:5px;color:#f3c969;
+    font-family:ui-monospace,Menlo,monospace;font-size:12px}
+  footer h2{margin-top:14px}
+
+  /* theatre mode: big, high contrast, controls hidden */
+  body.theatre{background:#000}
+  body.theatre .app{max-width:1100px;padding:10px}
+  body.theatre h1,body.theatre .sub,body.theatre .controls,body.theatre footer,
+  body.theatre .history{display:none}
+  body.theatre #stage{min-height:78vh;border-color:#fff;background:#000}
+  body.theatre #captions{font-size:64px;line-height:1.5}
+  body.theatre #speaker{font-size:22px}
+  #exitTheatre{display:none;position:fixed;top:14px;right:14px;z-index:9;
+    background:rgba(255,255,255,.15);color:#fff}
+  body.theatre #exitTheatre{display:block}
+  @media (max-width:560px){#captions{font-size:27px}body.theatre #captions{font-size:42px}}
+  @media (prefers-reduced-motion:reduce){#captions .w{transition:none}}
+</style>
+</head>
+<body>
+<button id="exitTheatre">✕ 退出剧场模式</button>
+<div class="app">
+  <h1>🎭 回声酒馆 · 情绪彩色字幕</h1>
+  <p class="sub">听障观众也能「看见」语气：每个词按说话人的情绪上色、放大<br>
+  颜色 = 情绪 · 字号 = 强度（轻 / 中 / 重）</p>
+
+  <div class="err" id="errBox"></div>
+
+  <div class="card" style="padding:0;border:none;background:none">
+    <div id="stage">
+      <div id="speaker"></div>
+      <div id="captions" aria-live="polite"><span class="placeholder">字幕会出现在这里——点「▶ 播放剧场片段」先看演示，或开麦克风自己念。</span></div>
+    </div>
+    <div class="history" id="history"></div>
+  </div>
+
+  <div class="card controls">
+    <div class="tonepanel">
+      <div id="toneEmoji">🎧</div>
+      <div>
+        <div id="toneName">等待说话</div>
+        <div id="toneMeta">10 种情绪 · 韵律基线判定（本机完成）</div>
+      </div>
+      <div class="bars" id="bars" title="强度"><i></i><i></i><i></i></div>
+    </div>
+    <canvas id="wave" width="900" height="112"></canvas>
+  </div>
+
+  <div class="card controls">
+    <h2>🎬 演示一：剧场片段（无需麦克风，约 30 秒）</h2>
+    <div class="btnrow">
+      <button class="primary" id="playBtn">▶ 播放剧场片段</button>
+      <button id="theatreBtn">🎭 剧场模式（大字高对比）</button>
+      <button id="clearBtn">清空字幕</button>
+    </div>
+    <div class="progress"><div id="playProg"></div></div>
+    <p class="status">预置台词逐词出现，每词带预先标注的情绪与强度——这正是 WhisperX 离线管线产出的效果（见页脚）。</p>
+  </div>
+
+  <div class="card controls">
+    <h2>🎙️ 演示二：实时麦克风 + 语音识别</h2>
+    <div class="btnrow">
+      <button class="primary" id="micBtn">开始实时字幕</button>
+      <select id="langSel" aria-label="识别语言">
+        <option value="zh-CN" selected>中文普通话</option>
+        <option value="en-US">English (US)</option>
+        <option value="yue-Hant-HK">粤语</option>
+      </select>
+    </div>
+    <p class="status" id="micStatus">情绪判定在本机用韵律特征完成（音量 / 音高 / 明亮度 / 动态），音频不上传。
+    但浏览器语音识别（Web Speech API）在 Chrome 里通常由云端完成——介意的话用上面的剧场片段或打字模式。
+    实时模式下每个词用「识别到它那一刻」的情绪上色，是近似；逐词精确对齐走 WhisperX 离线管线。</p>
+    <div class="typedrow">
+      <input type="text" id="typedInput" placeholder="或在这里打字，选下方情绪后发送…">
+      <button id="typedBtn">发送字幕</button>
+    </div>
+  </div>
+
+  <div class="card controls">
+    <h2>🎨 情绪图例（点选可用于打字模式）</h2>
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <footer>
+    <h2>🔧 离线精确版：WhisperX 管线</h2>
+    <p>录好的演出视频走离线管线，逐词时间戳 + 逐词情绪，导出彩色字幕：</p>
+    <p>1. 安装：<code>pip install whisperx</code>（需 ffmpeg；GPU 推荐，CPU 用小模型）<br>
+    2. 转写+逐词对齐：<code>whisperx show.wav --model large-v3 --language zh --output_format json</code><br>
+    3. 合并情绪：对每个词的时间窗截音频，喂 SER 引擎 <code>ser_engine.backends.make_backend("hybrid")</code>，
+    得到 tone / intensity / confidence，写回词条<br>
+    4. 导出：彩色字幕 JSON（本页可直接播放）+ ASS 字幕（每词 <code>\c</code> 颜色 + <code>\fs</code> 字号，播放器/剪辑软件通用）</p>
+    <p>完整脚本、模型大小与许可说明见 <code>WHISPERX-PIPELINE.md</code>（与本页同目录）。
+    WhisperX 为 BSD-2-Clause；Whisper 模型权重 MIT；emotion2vec+ 权重为 FunASR Model License（商用需署名，发布前复核）。</p>
+    <p style="margin-top:10px">🔒 隐私：麦克风情绪分析全在本机；剧场片段与打字模式不联网。
+    这是韵律基线，不是训练好的情绪模型——判定会错，图例颜色请配合上下文看。</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ===== 10 tones: VA prototypes mirror mic-test.html / codebook; color = caption ink ===== */
+var TONES = {
+  calm:     {zh:"平静", emoji:"🌿", valence: 0.20, arousal:0.15, color:"#7fe3b1"},
+  joy:      {zh:"欢乐", emoji:"🎻", valence: 0.85, arousal:0.70, color:"#ffd94d"},
+  tense:    {zh:"紧张", emoji:"🌑", valence:-0.35, arousal:0.80, color:"#b79aff"},
+  sad:      {zh:"悲伤", emoji:"🌧️", valence:-0.80, arousal:0.25, color:"#6db3ff"},
+  angry:    {zh:"愤怒", emoji:"🔥", valence:-0.75, arousal:0.95, color:"#ff6a5e"},
+  surprise: {zh:"惊讶", emoji:"✨", valence: 0.30, arousal:0.90, color:"#5ef2e0"},
+  fear:     {zh:"恐惧", emoji:"😱", valence:-0.55, arousal:0.88, color:"#ff8ad8"},
+  disgust:  {zh:"厌恶", emoji:"🤢", valence:-0.70, arousal:0.55, color:"#a8e063"},
+  awe:      {zh:"敬畏", emoji:"🌌", valence: 0.45, arousal:0.45, color:"#8ad8ff"},
+  humor:    {zh:"幽默", emoji:"🤣", valence: 0.75, arousal:0.55, color:"#ffb84d"}
+};
+function clamp(x,lo,hi){return Math.min(hi,Math.max(lo,x));}
+function sigmoid(z){return 1/(1+Math.exp(-clamp(z,-30,30)));}
+var $=function(id){return document.getElementById(id);};
+
+/* ===== prosody classifier (simplified port of mic-test.html) ===== */
+function estimatePitch(x,sr){
+  var n=x.length,mean=0,i,lag;
+  for(i=0;i<n;i++)mean+=x[i]; mean/=n;
+  var energy=0;
+  for(i=0;i<n;i++){var d=x[i]-mean;energy+=d*d;}
+  if(Math.sqrt(energy/n)<1e-4)return 0;
+  var lo=Math.floor(sr/500),hi=Math.min(Math.floor(sr/60),n-1);
+  var bestLag=-1,best=-Infinity;
+  for(lag=lo;lag<=hi;lag++){
+    var sum=0;
+    for(i=0;i+lag<n;i++)sum+=(x[i]-mean)*(x[i+lag]-mean);
+    var c=sum/energy;
+    if(c>best){best=c;bestLag=lag;}
+  }
+  return (bestLag>0&&best>=0.3)?sr/bestLag:0;
+}
+function extractFeatures(x,sr,centroidHz){
+  var n=x.length,i,sumSq=0;
+  for(i=0;i<n;i++)sumSq+=x[i]*x[i];
+  var rms=Math.sqrt(sumSq/n);
+  var frame=Math.max(1,Math.floor(sr/50)),nF=Math.max(1,Math.floor(n/frame));
+  var fr=[],f,j;
+  for(f=0;f<nF;f++){var s=0;for(j=0;j<frame;j++){var v=x[f*frame+j];s+=v*v;}fr.push(Math.sqrt(s/frame));}
+  var fMax=Math.max.apply(null,fr),gate=Math.max(0.01,0.1*fMax),voiced=0,fMean=0;
+  for(f=0;f<nF;f++){if(fr[f]>gate)voiced++;fMean+=fr[f];}
+  fMean/=nF;
+  var fVar=0;
+  for(f=0;f<nF;f++)fVar+=(fr[f]-fMean)*(fr[f]-fMean);
+  return {rmsDb:20*Math.log10(rms+1e-12),centroidHz:centroidHz,
+    pitchHz:estimatePitch(x.subarray(Math.max(0,n-4096)),sr),
+    voicedRatio:voiced/nF,
+    energyVariability:Math.sqrt(fVar/nF)/(fMean+1e-12)};
+}
+function classify(f){
+  var loud=sigmoid((f.rmsDb+28)/6);
+  var pitchN=f.pitchHz?sigmoid((f.pitchHz-160)/60):0.4;
+  var bright=sigmoid((f.centroidHz-1100)/550);
+  var dynamics=sigmoid((f.energyVariability-0.55)/0.25);
+  var arousal=clamp(0.38*loud+0.24*pitchN+0.20*bright+0.18*dynamics,0,1);
+  var harsh=sigmoid((f.centroidHz-2200)/500)*loud;
+  var darkQuiet=(1-bright)*(1-loud);
+  var valence=clamp(0.55*(bright-0.5)+0.35*(f.voicedRatio-0.5)-0.9*harsh
+    -0.3*darkQuiet+0.55*(pitchN-0.5),-1,1);
+  var best=null,bestScore=-Infinity,scores={},total=0,tone;
+  for(tone in TONES){
+    var dv=valence-TONES[tone].valence,da=arousal-TONES[tone].arousal;
+    scores[tone]=Math.exp(-(dv*dv+1.4*da*da)/0.18);total+=scores[tone];
+  }
+  for(tone in TONES){scores[tone]/=total;
+    if(scores[tone]>bestScore){bestScore=scores[tone];best=tone;}}
+  return {tone:best,intensity:arousal<0.38?1:(arousal<0.68?2:3),
+    confidence:bestScore,valence:valence,arousal:arousal};
+}
+
+/* ===== caption rendering ===== */
+var current={tone:"calm",intensity:1,confidence:0};
+var committed=[];   /* tokens {text,tone,intensity} */
+var interim=[];     /* tokens not yet final (speech recognition) */
+function tokenize(text){
+  /* latin words whole; CJK in 1-2 char chunks; punctuation separate */
+  return text.match(/[A-Za-z0-9']+|[\u3400-\u9fff]{1,2}|[^\s]/g)||[];
+}
+function needsSpace(prev,next){
+  return prev&&/[A-Za-z0-9']$/.test(prev)&&/^[A-Za-z0-9']/.test(next);
+}
+function tokenHTML(tok,isInterim,prevText){
+  var t=TONES[tok.tone]||TONES.calm;
+  var scale=[0,0.82,1.0,1.28][tok.intensity]||1;
+  var weight=tok.intensity===3?900:700;
+  var space=needsSpace(prevText,tok.text)?" ":"";
+  return space+'<span class="w'+(isInterim?" interim":"")+'" style="color:'+t.color+
+    ';font-size:'+scale+'em;font-weight:'+weight+'" title="'+t.zh+" · 强度"+tok.intensity+'">'+
+    tok.text.replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</span>";
+}
+function renderCaptions(){
+  var all=committed.slice(-60),html="",prev="";
+  all.forEach(function(tok){html+=tokenHTML(tok,false,prev);prev=tok.text;});
+  interim.forEach(function(tok){html+=tokenHTML(tok,true,prev);prev=tok.text;});
+  $("captions").innerHTML=html||'<span class="placeholder">字幕会出现在这里——点「▶ 播放剧场片段」先看演示，或开麦克风自己念。</span>';
+}
+function pushLineToHistory(){
+  if(!committed.length)return;
+  var html="",prev="";
+  committed.forEach(function(tok){html+=tokenHTML(tok,false,prev);prev=tok.text;});
+  var div=document.createElement("div");div.innerHTML=html;
+  $("history").appendChild(div);
+  $("history").scrollTop=$("history").scrollHeight;
+  committed=[];interim=[];renderCaptions();
+}
+function setTone(tone,intensity,confidence,meta){
+  current={tone:tone,intensity:intensity,confidence:confidence||0};
+  var t=TONES[tone];
+  $("toneEmoji").textContent=t.emoji;
+  $("toneName").textContent=t.zh;
+  $("toneName").style.color=t.color;
+  $("toneMeta").textContent=meta||("强度 "+["","轻","中","重"][intensity]+
+    (confidence?" · 置信度 "+Math.round(confidence*100)+"%":""));
+  var bars=$("bars").children;
+  for(var i=0;i<3;i++)bars[i].className=i<intensity?"lit":"";
+}
+
+/* legend + manual tone for typed mode */
+var manualTone="joy";
+(function buildLegend(){
+  var box=$("legend");
+  Object.keys(TONES).forEach(function(key){
+    var t=TONES[key],b=document.createElement("button");
+    b.className="chip"+(key===manualTone?" sel":"");
+    b.style.color=t.color;b.textContent=t.emoji+" "+t.zh;
+    b.addEventListener("click",function(){
+      manualTone=key;
+      box.querySelectorAll(".chip").forEach(function(c){c.classList.remove("sel");});
+      b.classList.add("sel");
+      setTone(key,2,0,"打字模式情绪："+t.zh+"（强度中）");
+    });
+    box.appendChild(b);
+  });
+})();
+
+/* ===== demo 1: scripted theatre scene (~30 s, pre-timed words+tones) ===== */
+/* cue: [startSec, speaker, [[text,tone,intensity],...]] words spread evenly over cue span */
+var SCENE=[
+ [0,  "旁白",   [["夜幕","calm",1],["降临，","calm",1],["酒馆里","calm",1],["只剩","calm",1],["炉火","awe",1],["的","calm",1],["声音。","calm",1]]],
+ [4,  "小满",   [["我们","joy",2],["赢啦！","joy",3],["巨龙","joy",2],["被","joy",2],["打败了！","joy",3],["今晚","humor",2],["我","humor",2],["请客——","joy",3],["干杯！","joy",3]]],
+ [9,  "老陈",   [["等等。","tense",2],["你们","tense",2],["听见","tense",2],["了吗？","fear",2],["门外","fear",2],["有","fear",1],["脚步声……","fear",3]]],
+ [14, "小满",   [["别","fear",3],["开门！","fear",3],["它","fear",2],["就在","fear",2],["门后面！","fear",3]]],
+ [18, "老陈",   [["谁","angry",3],["敢","angry",3],["在","angry",2],["我的","angry",2],["酒馆","angry",2],["闹事？！","angry",3]]],
+ [22, "门外的人",[["是我……","sad",1],["对不起，","sad",2],["我","sad",1],["回来","sad",1],["晚了。","sad",2]]],
+ [26, "小满",   [["天哪，","surprise",3],["是","surprise",2],["你？！","surprise",3],["你还","awe",2],["活着！","joy",3]]]
+];
+var SCENE_END=31;
+var player={playing:false,timers:[],startedAt:0};
+function stopScene(){
+  player.timers.forEach(clearTimeout);player.timers=[];
+  player.playing=false;$("playBtn").textContent="▶ 播放剧场片段";
+  $("playBtn").classList.remove("on");
+}
+function playScene(){
+  if(player.playing){stopScene();return;}
+  stopMic();
+  committed=[];interim=[];$("history").innerHTML="";renderCaptions();
+  player.playing=true;$("playBtn").textContent="⏹ 停止片段";$("playBtn").classList.add("on");
+  player.startedAt=Date.now();
+  SCENE.forEach(function(cue,ci){
+    var start=cue[0],speaker=cue[1],words=cue[2];
+    var nextStart=(ci+1<SCENE.length)?SCENE[ci+1][0]:SCENE_END;
+    var span=Math.max(1.2,(nextStart-start)*0.82);
+    player.timers.push(setTimeout(function(){
+      pushLineToHistory();$("speaker").textContent=speaker;
+    },start*1000));
+    words.forEach(function(w,wi){
+      var at=(start+span*wi/words.length)*1000;
+      player.timers.push(setTimeout(function(){
+        committed.push({text:w[0],tone:w[1],intensity:w[2]});
+        setTone(w[1],w[2],0,speaker+" · "+TONES[w[1]].zh+" · 强度"+["","轻","中","重"][w[2]]);
+        renderCaptions();
+      },at));
+    });
+  });
+  var prog=setInterval(function(){
+    if(!player.playing){clearInterval(prog);return;}
+    var pct=clamp((Date.now()-player.startedAt)/(SCENE_END*1000)*100,0,100);
+    $("playProg").style.width=pct+"%";
+    if(pct>=100)clearInterval(prog);
+  },200);
+  player.timers.push(setTimeout(function(){
+    pushLineToHistory();$("speaker").textContent="";
+    setTone("calm",1,0,"片段结束——这就是离线管线产出的逐词彩色字幕");
+    stopScene();$("playProg").style.width="100%";
+  },SCENE_END*1000));
+}
+$("playBtn").addEventListener("click",playScene);
+
+/* ===== demo 2: live mic + Web Speech API ===== */
+var mic={running:false,ctx:null,stream:null,analyser:null,timer:null,raf:null,
+  recog:null,smoothV:null,smoothA:null};
+function showError(msg){var b=$("errBox");b.innerHTML=msg;b.style.display="block";}
+function hideError(){$("errBox").style.display="none";}
+function spectralCentroid(analyser,sr){
+  var bins=new Float32Array(analyser.frequencyBinCount);
+  analyser.getFloatFrequencyData(bins);
+  var binHz=sr/analyser.fftSize,num=0,den=0;
+  for(var i=1;i<bins.length;i++){
+    var freq=i*binHz;if(freq>8000)break;
+    var mag=Math.pow(10,bins[i]/20);num+=freq*mag;den+=mag;
+  }
+  return den>0?num/den:0;
+}
+function drawWave(){
+  var c=$("wave"),g=c.getContext("2d"),W=c.width,H=c.height;
+  g.clearRect(0,0,W,H);
+  g.strokeStyle="rgba(243,201,105,.35)";g.beginPath();
+  g.moveTo(0,H/2);g.lineTo(W,H/2);g.stroke();
+  if(mic.analyser){
+    var data=new Float32Array(mic.analyser.fftSize);
+    mic.analyser.getFloatTimeDomainData(data);
+    g.strokeStyle="#f3c969";g.lineWidth=2.5;g.beginPath();
+    var step=Math.ceil(data.length/W);
+    for(var px=0;px<W;px++){
+      var y=H/2-clamp(data[px*step]||0,-1,1)*(H/2-6);
+      if(px===0)g.moveTo(px,y);else g.lineTo(px,y);
+    }
+    g.stroke();
+  }
+  if(mic.running)mic.raf=requestAnimationFrame(drawWave);
+}
+function analyseMic(){
+  if(!mic.running||!mic.analyser)return;
+  var sr=mic.ctx.sampleRate,buf=new Float32Array(mic.analyser.fftSize);
+  mic.analyser.getFloatTimeDomainData(buf);
+  var f=extractFeatures(buf,sr,spectralCentroid(mic.analyser,sr));
+  if(f.rmsDb<-52)return; /* silence gate: hold last tone */
+  var r=classify(f);
+  if(mic.smoothV===null){mic.smoothV=r.valence;mic.smoothA=r.arousal;}
+  else{mic.smoothV+=0.45*(r.valence-mic.smoothV);
+       mic.smoothA+=0.45*(r.arousal-mic.smoothA);}
+  /* re-classify smoothed VA for stable colors */
+  var best=null,bs=-Infinity;
+  for(var tone in TONES){
+    var dv=mic.smoothV-TONES[tone].valence,da=mic.smoothA-TONES[tone].arousal;
+    var s=-(dv*dv+1.4*da*da);
+    if(s>bs){bs=s;best=tone;}
+  }
+  setTone(best,mic.smoothA<0.38?1:(mic.smoothA<0.68?2:3),r.confidence);
+}
+function startRecognition(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){
+    $("micStatus").textContent="⚠️ 这个浏览器没有 Web Speech API（Safari/Firefox 常见）："+
+      "麦克风情绪判定照常工作，字幕请用下方打字框（发送时按当前情绪上色），或看剧场片段。";
+    return;
+  }
+  var recog=new SR();
+  recog.lang=$("langSel").value;
+  recog.continuous=true;recog.interimResults=true;
+  recog.onresult=function(ev){
+    var newInterim=[];
+    for(var i=ev.resultIndex;i<ev.results.length;i++){
+      var res=ev.results[i],text=res[0].transcript;
+      var toks=tokenize(text).map(function(w){
+        return {text:w,tone:current.tone,intensity:current.intensity};});
+      if(res.isFinal){
+        committed=committed.concat(toks);
+        if(/[。！？.!?]$/.test(text.trim())||committed.length>40)
+          setTimeout(pushLineToHistory,900);
+      }else newInterim=newInterim.concat(toks);
+    }
+    interim=newInterim;renderCaptions();
+  };
+  recog.onerror=function(ev){
+    if(ev.error==="not-allowed"||ev.error==="service-not-allowed")
+      showError("🎙️ 语音识别权限被拒（"+ev.error+"）。情绪判定仍可用；字幕可打字发送。");
+    else if(ev.error!=="no-speech"&&ev.error!=="aborted")
+      $("micStatus").textContent="语音识别提示："+ev.error+"（情绪判定不受影响）";
+  };
+  recog.onend=function(){ if(mic.running){try{recog.start();}catch(e){}} };
+  mic.recog=recog;
+  try{recog.start();}catch(e){/* already started */}
+}
+function stopMic(){
+  if(!mic.running)return;
+  mic.running=false;
+  if(mic.timer)clearInterval(mic.timer);
+  if(mic.raf)cancelAnimationFrame(mic.raf);
+  if(mic.recog){mic.recog.onend=null;try{mic.recog.stop();}catch(e){}mic.recog=null;}
+  if(mic.stream)mic.stream.getTracks().forEach(function(t){t.stop();});
+  if(mic.ctx)mic.ctx.close().catch(function(){});
+  mic.ctx=mic.stream=mic.analyser=null;mic.smoothV=mic.smoothA=null;
+  $("micBtn").textContent="开始实时字幕";$("micBtn").classList.remove("on");
+  interim=[];renderCaptions();drawWave();
+}
+function startMic(){
+  hideError();stopScene();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    showError("这个浏览器/页面环境不支持麦克风（getUserMedia 不可用）。"+
+      "请用 https 链接打开，或直接看剧场片段演示。");return;
+  }
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,
+    noiseSuppression:false,autoGainControl:false}}).then(function(stream){
+    try{
+      var AC=window.AudioContext||window.webkitAudioContext;
+      mic.ctx=new AC();mic.stream=stream;
+      var src=mic.ctx.createMediaStreamSource(stream);
+      mic.analyser=mic.ctx.createAnalyser();
+      mic.analyser.fftSize=8192;mic.analyser.smoothingTimeConstant=0.55;
+      src.connect(mic.analyser);
+      mic.running=true;
+      $("micBtn").textContent="⏹ 停止实时字幕";$("micBtn").classList.add("on");
+      $("speaker").textContent="🎙️ 实时";
+      drawWave();analyseMic();
+      mic.timer=setInterval(analyseMic,200);
+      startRecognition();
+    }catch(e){
+      showError("音频初始化失败："+e.message);
+      stream.getTracks().forEach(function(t){t.stop();});
+    }
+  }).catch(function(err){
+    showError("🎙️ 麦克风没有打开（"+(err&&err.name?err.name:"未知错误")+
+      "）。请检查地址栏麦克风权限；内嵌预览里麦克风常被拦截，请用 https 链接打开。"+
+      "剧场片段演示不需要麦克风。");
+  });
+}
+$("micBtn").addEventListener("click",function(){
+  if(mic.running)stopMic();else startMic();
+});
+$("langSel").addEventListener("change",function(){
+  if(mic.running&&mic.recog){mic.recog.onend=null;
+    try{mic.recog.stop();}catch(e){}startRecognition();}
+});
+
+/* typed fallback */
+function sendTyped(){
+  var text=$("typedInput").value.trim();if(!text)return;
+  var tone=mic.running?current.tone:manualTone;
+  var inten=mic.running?current.intensity:2;
+  committed=committed.concat(tokenize(text).map(function(w){
+    return {text:w,tone:tone,intensity:inten};}));
+  renderCaptions();
+  setTimeout(pushLineToHistory,1200);
+  $("typedInput").value="";
+}
+$("typedBtn").addEventListener("click",sendTyped);
+$("typedInput").addEventListener("keydown",function(e){
+  if(e.key==="Enter")sendTyped();});
+
+/* theatre mode + clear */
+$("theatreBtn").addEventListener("click",function(){
+  document.body.classList.add("theatre");
+  if(document.documentElement.requestFullscreen)
+    document.documentElement.requestFullscreen().catch(function(){});
+});
+$("exitTheatre").addEventListener("click",function(){
+  document.body.classList.remove("theatre");
+  if(document.fullscreenElement)document.exitFullscreen().catch(function(){});
+});
+$("clearBtn").addEventListener("click",function(){
+  committed=[];interim=[];$("history").innerHTML="";
+  $("speaker").textContent="";renderCaptions();
+});
+renderCaptions();drawWave();
+</script>
+</body>
+</html>
