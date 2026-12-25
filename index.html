@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>回声酒馆 · Echo Tavern</title>
+<title>Echo Tavern</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:radial-gradient(120% 90% at 50% 0%,#3a2358 0%,#241536 45%,#150c22 100%);color:#f3e7cf;min-height:100vh}
@@ -47,81 +47,154 @@ h1{margin:4px 0 2px;font-size:26px;text-align:center;color:#ffd98a;letter-spacin
 .guess button small{display:block;font-size:11px;color:#a98fd0;margin-top:2px}
 .play{width:100%;padding:14px;border-radius:14px;border:1.5px solid #ffd98a;background:#3d2766;color:#ffe9b0;font-size:16px;cursor:pointer;margin-top:8px}
 .hidden{display:none}
+#langToggle{position:fixed;top:10px;right:10px;z-index:99;background:#2e1c47cc;border:1px solid #6b4d9e;color:#ffd98a;border-radius:99px;padding:6px 12px;font-size:13px;cursor:pointer}
 .foot{text-align:center;font-size:11px;color:#8f76bd;margin-top:14px;line-height:1.6}
-</style></head><body><div class="wrap">
-<h1>🍺 回声酒馆</h1><div class="sub">Echo Tavern · 你是桌游桌边的声音法师 GM</div>
+</style></head><body><button id="langToggle" onclick="toggleLang()">EN | 中文</button><div class="wrap">
+<h1 data-i18n="h1">🍺 Echo Tavern</h1><div class="sub" data-i18n="sub">You are the sound-mage GM at the tabletop table</div>
 <div class="meters">
- <div class="meter"><b id="morale">50</b><span>⚔️ 队伍士气</span><div class="bar"><i id="moraleBar" style="width:50%"></i></div></div>
- <div class="meter"><b id="coins">0</b><span>🪙 金币</span></div>
- <div class="meter"><b id="streak">×0</b><span>🔥 连对</span></div>
+ <div class="meter"><b id="morale">50</b><span data-i18n="moraleLabel">⚔️ Party Morale</span><div class="bar"><i id="moraleBar" style="width:50%"></i></div></div>
+ <div class="meter"><b id="coins">0</b><span data-i18n="coinsLabel">🪙 Coins</span></div>
+ <div class="meter"><b id="streak">×0</b><span data-i18n="streakLabel">🔥 Streak</span></div>
 </div>
 <div class="dots" id="dots"></div>
 <div class="card" id="main"></div>
-<div class="foot">听叙述者的声音情绪，为故事配上对的音景与强度。<br>原型演示 · 情绪识别为模拟，无需麦克风</div>
+<div class="foot" data-i18n-html="foot">Listen to the narrator's vocal emotion and match the story with the right soundscape and intensity.<br>Prototype demo · emotion recognition is simulated, no microphone needed</div>
 </div>
 <script>
-var SOUNDS={rain:['🌧️','雨声','淅淅沥沥'],drum:['🥁','战鼓','心跳般的鼓点'],harp:['🪕','竖琴','轻柔拨弦'],thunder:['⛈️','雷声','轰隆滚过天际'],fire:['🔥','篝火','噼啪作响'],bell:['🔔','钟声','悠远回荡'],wind:['🌬️','风声','穿过峡谷'],sea:['🌊','海浪','拍打船身'],birds:['🐦','鸟鸣','清晨啁啾'],choir:['🎶','吟唱','低声合唱'],crickets:['🦗','虫鸣','夏夜呢喃'],chains:['⛓️','锁链','拖过石板']};
+var SOUNDS={
+rain:['🌧️',{en:'Rain',zh:'雨声'},{en:'soft pattering',zh:'淅淅沥沥'}],
+drum:['🥁',{en:'War Drums',zh:'战鼓'},{en:'a heartbeat drumbeat',zh:'心跳般的鼓点'}],
+harp:['🪕',{en:'Harp',zh:'竖琴'},{en:'gentle plucked strings',zh:'轻柔拨弦'}],
+thunder:['⛈️',{en:'Thunder',zh:'雷声'},{en:'rolling across the sky',zh:'轰隆滚过天际'}],
+fire:['🔥',{en:'Campfire',zh:'篝火'},{en:'crackling flames',zh:'噼啪作响'}],
+bell:['🔔',{en:'Bell',zh:'钟声'},{en:'echoing far away',zh:'悠远回荡'}],
+wind:['🌬️',{en:'Wind',zh:'风声'},{en:'through the canyon',zh:'穿过峡谷'}],
+sea:['🌊',{en:'Ocean Waves',zh:'海浪'},{en:'slapping the hull',zh:'拍打船身'}],
+birds:['🐦',{en:'Birdsong',zh:'鸟鸣'},{en:'dawn chirping',zh:'清晨啁啾'}],
+choir:['🎶',{en:'Choir',zh:'吟唱'},{en:'low choral singing',zh:'低声合唱'}],
+crickets:['🦗',{en:'Crickets',zh:'虫鸣'},{en:'a summer-night murmur',zh:'夏夜呢喃'}],
+chains:['⛓️',{en:'Chains',zh:'锁链'},{en:'dragging over stone',zh:'拖过石板'}]};
 var BEATS=[
-{e:'🕳️',t:'地牢入口',n:'“火把的光在石门上跳动……门后，什么东西拖着脚步，慢慢靠近。”',emo:'紧张',v:'语速慢 · 音调压低 · 有停顿',s:'chains',i:1,x:'锁链拖过石板的声音最衬地牢的压迫感，轻强度留白才吓人。'},
-{e:'⛈️',t:'暴风雨海上',n:'“巨浪把船抛向半空！船长死死抱住舵轮，冲你们大喊——抓紧！”',emo:'激昂',v:'语速快 · 音量大 · 尾音上扬',s:'thunder',i:2,x:'暴风雨要雷声，而且必须是重强度，桌子都要震起来。'},
-{e:'🐉',t:'巨龙苏醒',n:'“金币堆深处，一只巨大的眼睛缓缓睁开。整个洞窟都在它的呼吸里震颤。”',emo:'敬畏',v:'语速极慢 · 低沉 · 几乎耳语',s:'drum',i:2,x:'低沉战鼓像巨龙的心跳，重强度压住全场。'},
-{e:'🧝',t:'精灵森林',n:'“晨光穿过千年古树，精灵公主赤脚走来，裙摆扫过带着露水的草叶。”',emo:'宁静',v:'语速舒缓 · 音调柔和',s:'harp',i:0,x:'竖琴轻拨是精灵森林的标配，轻强度才有仙气。'},
-{e:'⚰️',t:'亡灵墓地',n:'“午夜钟声敲响，墓碑后的泥土开始松动……一只手，伸了出来。”',emo:'阴森',v:'语速慢 · 气声多 · 尾音拖长',s:'bell',i:1,x:'午夜钟声配亡灵，中强度——太响就出戏了。'},
-{e:'🎉',t:'胜利庆典',n:'“城门大开！市民们涌上街头，把英雄们抛向空中，酒馆今晚免单！”',emo:'欢腾',v:'语速快 · 笑意明显 · 音调明亮',s:'choir',i:2,x:'庆典要热闹的吟唱合唱，重强度拉满气氛。'},
-{e:'🏕️',t:'篝火夜话',n:'“老游侠往火里添了根柴：‘我年轻时啊，见过一头会说话的狼……’”',emo:'温暖',v:'语速慢 · 音调低而暖',s:'fire',i:0,x:'篝火噼啪声是夜话的灵魂，轻强度像在耳边。'},
-{e:'🌅',t:'黎明出发',n:'“天边泛起鱼肚白，队伍整装待发。新的冒险，就在那座山之后。”',emo:'希望',v:'语速平稳 · 音调渐升',s:'birds',i:1,x:'清晨鸟鸣配出发的希望，中强度唤醒队伍。'},
-{e:'🌊',t:'海盗登船',n:'“瞭望手尖叫起来——黑帆！是黑帆海盗！他们正全速冲向我们！”',emo:'紧迫',v:'语速极快 · 短句连珠',s:'sea',i:2,x:'海浪拍船的重强度音景，把海战的紧迫感拉满。'},
-{e:'🏔️',t:'雪山隘口',n:'“风雪封住了来路。向导眯起眼睛：‘翻过这道隘口，就是矮人的王国。’”',emo:'苍凉',v:'语速慢 · 声音发紧',s:'wind',i:2,x:'峡谷狂风重强度，听着都冷。'},
-{e:'🌧️',t:'雨夜小镇',n:'“雨敲打着酒馆的窗。角落里，神秘的斗篷客推过来一张藏宝图。”',emo:'神秘',v:'语速慢 · 压低声音',s:'rain',i:1,x:'中强度的雨声最适合神秘接头戏。'},
-{e:'🦗',t:'夏夜营地',n:'“星空下，法师指着银河讲起诸神的传说，队伍渐渐安静下来。”',emo:'安宁',v:'语速舒缓 · 尾音轻柔',s:'crickets',i:0,x:'夏夜虫鸣轻强度，安宁感直接拉满。'}];
-var RELICS=[{n:'青铜钟',e:'🔔',d:'低沉',f:196},{n:'陶笛',e:'🪈',d:'中音',f:523},{n:'水晶',e:'🔮',d:'高音',f:1318}];
+{e:'🕳️',t:{en:'Dungeon Entrance',zh:'地牢入口'},n:{en:'“Torchlight dances on the stone door… Behind it, something drags its feet, slowly drawing closer.”',zh:'“火把的光在石门上跳动……门后，什么东西拖着脚步，慢慢靠近。”'},emo:{en:'Tense',zh:'紧张'},v:{en:'slow pace · low pitch · pauses',zh:'语速慢 · 音调压低 · 有停顿'},s:'chains',i:1,x:{en:'Chains dragging over stone best suit the dungeon\'s menace; light intensity leaves room for dread.',zh:'锁链拖过石板的声音最衬地牢的压迫感，轻强度留白才吓人。'}},
+{e:'⛈️',t:{en:'Storm at Sea',zh:'暴风雨海上'},n:{en:'“A giant wave hurls the ship into the air! The captain clings to the wheel and shouts at you — hold on!”',zh:'“巨浪把船抛向半空！船长死死抱住舵轮，冲你们大喊——抓紧！”'},emo:{en:'Fired Up',zh:'激昂'},v:{en:'fast pace · loud · rising endings',zh:'语速快 · 音量大 · 尾音上扬'},s:'thunder',i:2,x:{en:'A storm needs thunder, and it must be strong — the table should shake.',zh:'暴风雨要雷声，而且必须是重强度，桌子都要震起来。'}},
+{e:'🐉',t:{en:'The Dragon Wakes',zh:'巨龙苏醒'},n:{en:'“Deep in the pile of gold, a huge eye slowly opens. The whole cavern trembles with its breathing.”',zh:'“金币堆深处，一只巨大的眼睛缓缓睁开。整个洞窟都在它的呼吸里震颤。”'},emo:{en:'Awe',zh:'敬畏'},v:{en:'very slow · deep · almost a whisper',zh:'语速极慢 · 低沉 · 几乎耳语'},s:'drum',i:2,x:{en:'Low war drums like the dragon\'s heartbeat; strong intensity holds the whole table.',zh:'低沉战鼓像巨龙的心跳，重强度压住全场。'}},
+{e:'🧝',t:{en:'Elven Forest',zh:'精灵森林'},n:{en:'“Morning light filters through thousand-year-old trees as the elf princess walks barefoot, her skirt brushing dew-covered grass.”',zh:'“晨光穿过千年古树，精灵公主赤脚走来，裙摆扫过带着露水的草叶。”'},emo:{en:'Serene',zh:'宁静'},v:{en:'unhurried pace · soft pitch',zh:'语速舒缓 · 音调柔和'},s:'harp',i:0,x:{en:'Lightly plucked harp is the elven forest standard; only light intensity feels ethereal.',zh:'竖琴轻拨是精灵森林的标配，轻强度才有仙气。'}},
+{e:'⚰️',t:{en:'Undead Graveyard',zh:'亡灵墓地'},n:{en:'“The midnight bell tolls, and the earth behind a tombstone begins to loosen… A hand reaches out.”',zh:'“午夜钟声敲响，墓碑后的泥土开始松动……一只手，伸了出来。”'},emo:{en:'Eerie',zh:'阴森'},v:{en:'slow pace · breathy · drawn-out endings',zh:'语速慢 · 气声多 · 尾音拖长'},s:'bell',i:1,x:{en:'A midnight bell for the undead, at medium intensity — too loud breaks the mood.',zh:'午夜钟声配亡灵，中强度——太响就出戏了。'}},
+{e:'🎉',t:{en:'Victory Celebration',zh:'胜利庆典'},n:{en:'“The city gates fly open! Citizens pour into the streets, toss the heroes into the air — drinks are on the house tonight!”',zh:'“城门大开！市民们涌上街头，把英雄们抛向空中，酒馆今晚免单！”'},emo:{en:'Jubilant',zh:'欢腾'},v:{en:'fast pace · audible smile · bright pitch',zh:'语速快 · 笑意明显 · 音调明亮'},s:'choir',i:2,x:{en:'A celebration needs a lively choir, strong intensity to lift the whole room.',zh:'庆典要热闹的吟唱合唱，重强度拉满气氛。'}},
+{e:'🏕️',t:{en:'Campfire Tales',zh:'篝火夜话'},n:{en:'“The old ranger adds a log to the fire: ‘When I was young, I met a wolf that could talk…’”',zh:'“老游侠往火里添了根柴：‘我年轻时啊，见过一头会说话的狼……’”'},emo:{en:'Warm',zh:'温暖'},v:{en:'slow pace · low, warm pitch',zh:'语速慢 · 音调低而暖'},s:'fire',i:0,x:{en:'Crackling campfire is the soul of night tales; light intensity feels right at your ear.',zh:'篝火噼啪声是夜话的灵魂，轻强度像在耳边。'}},
+{e:'🌅',t:{en:'Departure at Dawn',zh:'黎明出发'},n:{en:'“The sky pales at the horizon; the party stands ready. A new adventure waits beyond that mountain.”',zh:'“天边泛起鱼肚白，队伍整装待发。新的冒险，就在那座山之后。”'},emo:{en:'Hopeful',zh:'希望'},v:{en:'steady pace · pitch gradually rising',zh:'语速平稳 · 音调渐升'},s:'birds',i:1,x:{en:'Dawn birdsong for a hopeful departure; medium intensity wakes the party.',zh:'清晨鸟鸣配出发的希望，中强度唤醒队伍。'}},
+{e:'🌊',t:{en:'Pirates Boarding',zh:'海盗登船'},n:{en:'“The lookout screams — black sails! Black-sail pirates! They\'re charging straight at us at full speed!”',zh:'“瞭望手尖叫起来——黑帆！是黑帆海盗！他们正全速冲向我们！”'},emo:{en:'Urgent',zh:'紧迫'},v:{en:'very fast · rapid-fire short sentences',zh:'语速极快 · 短句连珠'},s:'sea',i:2,x:{en:'Strong waves slapping the hull crank up the urgency of a sea battle.',zh:'海浪拍船的重强度音景，把海战的紧迫感拉满。'}},
+{e:'🏔️',t:{en:'Snowy Mountain Pass',zh:'雪山隘口'},n:{en:'“Wind and snow have sealed the way back. The guide squints: ‘Over this pass lies the dwarven kingdom.’”',zh:'“风雪封住了来路。向导眯起眼睛：‘翻过这道隘口，就是矮人的王国。’”'},emo:{en:'Bleak',zh:'苍凉'},v:{en:'slow pace · strained voice',zh:'语速慢 · 声音发紧'},s:'wind',i:2,x:{en:'Strong canyon wind — you can feel the cold just listening.',zh:'峡谷狂风重强度，听着都冷。'}},
+{e:'🌧️',t:{en:'Rainy Night Town',zh:'雨夜小镇'},n:{en:'“Rain taps the tavern window. In the corner, a mysterious cloaked figure slides a treasure map toward you.”',zh:'“雨敲打着酒馆的窗。角落里，神秘的斗篷客推过来一张藏宝图。”'},emo:{en:'Mysterious',zh:'神秘'},v:{en:'slow pace · hushed voice',zh:'语速慢 · 压低声音'},s:'rain',i:1,x:{en:'Medium rain is perfect for a secret rendezvous.',zh:'中强度的雨声最适合神秘接头戏。'}},
+{e:'🦗',t:{en:'Summer Night Camp',zh:'夏夜营地'},n:{en:'“Under the stars, the mage points at the Milky Way and tells tales of the gods as the party falls quiet.”',zh:'“星空下，法师指着银河讲起诸神的传说，队伍渐渐安静下来。”'},emo:{en:'Peaceful',zh:'安宁'},v:{en:'unhurried pace · soft endings',zh:'语速舒缓 · 尾音轻柔'},s:'crickets',i:0,x:{en:'Light summer-night crickets max out the tranquility.',zh:'夏夜虫鸣轻强度，安宁感直接拉满。'}}];
+var RELICS=[{n:{en:'Bronze Bell',zh:'青铜钟'},e:'🔔',d:{en:'low',zh:'低沉'},f:196},{n:{en:'Ocarina',zh:'陶笛'},e:'🪈',d:{en:'mid',zh:'中音'},f:523},{n:{en:'Crystal',zh:'水晶'},e:'🔮',d:{en:'high',zh:'高音'},f:1318}];
+
+/* ===== i18n: English default, Chinese via toggle ===== */
+const I18N={en:{
+ title:'Echo Tavern',h1:'🍺 Echo Tavern',sub:'You are the sound-mage GM at the tabletop table',
+ moraleLabel:'⚔️ Party Morale',coinsLabel:'🪙 Coins',streakLabel:'🔥 Streak',
+ foot:'Listen to the narrator\'s vocal emotion and match the story with the right soundscape and intensity.<br>Prototype demo · emotion recognition is simulated, no microphone needed',
+ scene:' Scene {n}/10',narratorMood:'🎙️ Narrator mood: ',chooseSoundscape:'🎧 Choose a soundscape underneath:',
+ intensityQ:'🔊 How far do you push the intensity?',cast:'✨ Cast Soundscape',
+ intLight:'🌱 Light',intMedium:'🌿 Medium',intStrong:'🌳 Strong',
+ headPerfect:'Perfect soundscape! The whole table is in the story',headSound:'Right soundscape, intensity slightly off',
+ headIntensity:'Right intensity, wrong flavor of soundscape',headMiss:'Out of character! The players start checking their phones',
+ delta:'Morale {dm} · Coins +{dc}',deltaStreak:' · 🔥 Streak ×{n}',
+ btnEnding:'🏆 See tonight\'s rating',btnBonus:'🎁 Name That Pitch · Bonus Round',btnNext:'▶ Next Scene',
+ bonusTitle:'Name That Pitch',bonusText:'A relic is buried in the tavern cellar. Knock on it, listen to its pitch — what is it? Guess right for +30 coins.',
+ playTone:'🔊 Knock and listen',guessRight:'Dug it up! It\'s the {name}',guessWrong:'It\'s the {name} — wrong guess',
+ guessText:'The {name} has a “{pitch}” pitch — {tail}',guessTailRight:'your ears are the best detector. +30 coins!',guessTailWrong:'next time, listen for high vs. low before digging.',
+ btnContinue:'▶ Keep telling the story',endingTitle:'Tonight\'s rating: {rating}',
+ endingStats:'Perfect soundscapes {full}/10 scenes · Best streak ×{best}<br>Final morale {morale} · Coins earned {coins} 🪙',
+ endingNote:'The narrator\'s emotion is the conductor\'s baton — get the sound right, and the story walks on its own.',
+ btnAgain:'🔄 Start a new table',
+ ratingLegendary:'Legendary Bard',ratingChief:'Tavern Chief Soundscape Artist',ratingReliable:'Reliable Sound Mage',
+ ratingApprentice:'Apprentice Scorekeeper',ratingHeckled:'GM Heckled by the Players'},
+zh:{
+ title:'回声酒馆 · Echo Tavern',h1:'🍺 回声酒馆',sub:'Echo Tavern · 你是桌游桌边的声音法师 GM',
+ moraleLabel:'⚔️ 队伍士气',coinsLabel:'🪙 金币',streakLabel:'🔥 连对',
+ foot:'听叙述者的声音情绪，为故事配上对的音景与强度。<br>原型演示 · 情绪识别为模拟，无需麦克风',
+ scene:' 第 {n}/10 幕',narratorMood:'🎙️ 叙述者情绪：',chooseSoundscape:'🎧 选一个音景铺底：',
+ intensityQ:'🔊 强度推到哪一档？',cast:'✨ 施放音景',
+ intLight:'🌱 轻',intMedium:'🌿 中',intStrong:'🌳 重',
+ headPerfect:'完美音景！全桌入戏了',headSound:'音景对了，强度差一点',
+ headIntensity:'强度对了，音景不对味',headMiss:'出戏了！玩家开始刷手机',
+ delta:'士气 {dm} · 金币 +{dc}',deltaStreak:' · 🔥连对 ×{n}',
+ btnEnding:'🏆 查看今晚的评级',btnBonus:'🎁 听声辨位 · 奖励关',btnNext:'▶ 下一幕',
+ bonusTitle:'听声辨位',bonusText:'酒馆地窖里埋着一件遗物。敲一敲，听它的音高——猜猜是什么？猜对 +30 金币。',
+ playTone:'🔊 敲一下听听',guessRight:'挖到了！是{name}',guessWrong:'是{name}，猜错啦',
+ guessText:'{name}的音高是「{pitch}」——{tail}',guessTailRight:'你的耳朵就是最好的探测器。+30 金币！',guessTailWrong:'下次先听清高低再下铲。',
+ btnContinue:'▶ 继续讲故事',endingTitle:'今晚评级：{rating}',
+ endingStats:'完美音景 {full}/10 幕 · 最高连对 ×{best}<br>最终士气 {morale} · 赚到金币 {coins} 🪙',
+ endingNote:'叙述者的情绪就是指挥棒——声音对了，故事自己会走路。',
+ btnAgain:'🔄 再开一桌',
+ ratingLegendary:'传奇吟游诗人',ratingChief:'酒馆首席音景师',ratingReliable:'靠谱的声音法师',
+ ratingApprentice:'见习配乐学徒',ratingHeckled:'被玩家起哄的 GM'}};
+let LANG=(function(){try{var q=new URLSearchParams(location.search).get('lang');if(q==='zh'||q==='en')return q;var v=localStorage.getItem('echoTavernLang');if(v==='zh'||v==='en')return v;}catch(e){}return 'en';})();
+function t(k,vars){var str=(I18N[LANG]&&I18N[LANG][k])||I18N.en[k]||k;if(vars)for(var v in vars)str=str.split('{'+v+'}').join(vars[v]);return str;}
+function L(o){return (o&&o[LANG])||(o&&o.en)||o;}
+function applyI18n(){document.documentElement.lang=LANG==='zh'?'zh-CN':'en';document.title=t('title');
+ document.querySelectorAll('[data-i18n]').forEach(function(el){el.textContent=t(el.getAttribute('data-i18n'));});
+ document.querySelectorAll('[data-i18n-html]').forEach(function(el){el.innerHTML=t(el.getAttribute('data-i18n-html'));});}
+function toggleLang(){LANG=LANG==='zh'?'en':'zh';try{localStorage.setItem('echoTavernLang',LANG);}catch(e){}
+ applyI18n();if(!S)return;hud();
+ if(S.screen==='feedback')showFeedback();else if(S.screen==='bonus')showBonus();
+ else if(S.screen==='guess')showGuess();else if(S.screen==='ending')showEnding();else render(true);}
 var S,actx=null;
 function shuffle(a){for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1)),t=a[k];a[k]=a[j];a[j]=t;}return a;}
 function $(id){return document.getElementById(id);}
-function start(){S={round:0,morale:50,coins:0,streak:0,best:0,full:0,beats:shuffle(BEATS.slice()).slice(0,10),sel:null,inten:null,relic:null};render();}
+function start(){S={round:0,morale:50,coins:0,streak:0,best:0,full:0,beats:shuffle(BEATS.slice()).slice(0,10),sel:null,inten:null,relic:null,screen:'play',keys:null,fb:null,guessOk:false};render();}
 function hud(){$('morale').textContent=S.morale;$('moraleBar').style.width=S.morale+'%';$('coins').textContent=S.coins;$('streak').textContent='×'+S.streak;
- var d='';for(var k=0;k<10;k++)d+='<span class="'+(k<S.round?'on':'')+'">●</span>';$('dots').innerHTML=d+' 第 '+(Math.min(S.round+1,10))+'/10 幕';}
-function render(){hud();var b=S.beats[S.round];S.sel=null;S.inten=null;
- var keys=shuffle(Object.keys(SOUNDS).filter(function(k){return k!==b.s;})).slice(0,3);keys.push(b.s);shuffle(keys);
- var bars='';for(var k=0;k<26;k++){var h=8+Math.round(Math.abs(Math.sin(k*1.7+b.t.length))*24);bars+='<i style="height:'+h+'px;animation-delay:'+(k*0.05)+'s"></i>';}
- var opts=keys.map(function(k){return '<button class="opt" data-k="'+k+'" onclick="pick(this)">'+SOUNDS[k][0]+' '+SOUNDS[k][1]+'<small>'+SOUNDS[k][2]+'</small></button>';}).join('');
- $('main').innerHTML='<div class="scene">'+b.e+'</div><div class="beat">'+b.t+'</div><div class="narr">'+b.n+'</div>'
- +'<div class="voice"><div class="wave">'+bars+'</div><div class="clue">🎙️ 叙述者情绪：<b>'+b.emo.charAt(0)+'▓▓</b><br>'+b.v+'</div></div>'
- +'<div class="q">🎧 选一个音景铺底：</div><div class="opts">'+opts+'</div>'
- +'<div class="q">🔊 强度推到哪一档？</div><div class="seg">'
- +['🌱 轻','🌿 中','🌳 重'].map(function(t,ix){return '<button data-i="'+ix+'" onclick="pickI(this)">'+t+'</button>';}).join('')
- +'</div><button class="cast" id="cast" disabled onclick="cast()">✨ 施放音景</button>';}
+ var d='';for(var k=0;k<10;k++)d+='<span class="'+(k<S.round?'on':'')+'">●</span>';$('dots').innerHTML=d+t('scene',{n:Math.min(S.round+1,10)});}
+function render(keep){hud();S.screen='play';var b=S.beats[S.round];
+ if(!keep||!S.keys){S.sel=null;S.inten=null;
+  S.keys=shuffle(Object.keys(SOUNDS).filter(function(k){return k!==b.s;})).slice(0,3);S.keys.push(b.s);shuffle(S.keys);}
+ var keys=S.keys;
+ var bars='';for(var k=0;k<26;k++){var h=8+Math.round(Math.abs(Math.sin(k*1.7+L(b.t).length))*24);bars+='<i style="height:'+h+'px;animation-delay:'+(k*0.05)+'s"></i>';}
+ var opts=keys.map(function(k){return '<button class="opt'+(S.sel===k?' sel':'')+'" data-k="'+k+'" onclick="pick(this)">'+SOUNDS[k][0]+' '+L(SOUNDS[k][1])+'<small>'+L(SOUNDS[k][2])+'</small></button>';}).join('');
+ $('main').innerHTML='<div class="scene">'+b.e+'</div><div class="beat">'+L(b.t)+'</div><div class="narr">'+L(b.n)+'</div>'
+ +'<div class="voice"><div class="wave">'+bars+'</div><div class="clue">'+t('narratorMood')+'<b>'+L(b.emo).charAt(0)+'▓▓</b><br>'+L(b.v)+'</div></div>'
+ +'<div class="q">'+t('chooseSoundscape')+'</div><div class="opts">'+opts+'</div>'
+ +'<div class="q">'+t('intensityQ')+'</div><div class="seg">'
+ +[t('intLight'),t('intMedium'),t('intStrong')].map(function(lbl,ix){return '<button data-i="'+ix+'" class="'+(S.inten===ix?'sel':'')+'" onclick="pickI(this)">'+lbl+'</button>';}).join('')
+ +'</div><button class="cast" id="cast" disabled onclick="cast()">'+t('cast')+'</button>';ready();}
 function pick(el){S.sel=el.dataset.k;var o=document.querySelectorAll('.opt');for(var k=0;k<o.length;k++)o[k].classList.toggle('sel',o[k]===el);ready();}
 function pickI(el){S.inten=+el.dataset.i;var o=document.querySelectorAll('.seg button');for(var k=0;k<o.length;k++)o[k].classList.toggle('sel',o[k]===el);ready();}
 function ready(){$('cast').disabled=!(S.sel&&S.inten!==null);}
 function beep(f,dur){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();var o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(.18,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+dur);o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+dur);}catch(e){}}
 function cast(){var b=S.beats[S.round],okS=S.sel===b.s,okI=S.inten===b.i,dm,dc,head,face;
- if(okS&&okI){dm=12;dc=20+Math.min(S.streak*2,10);S.streak++;S.full++;head='完美音景！全桌入戏了';face='🤩';beep(784,.35);}
- else if(okS){dm=5;dc=8;S.streak=0;head='音景对了，强度差一点';face='🙂';beep(523,.25);}
- else if(okI){dm=2;dc=3;S.streak=0;head='强度对了，音景不对味';face='🤔';beep(392,.25);}
- else{dm=-10;dc=0;S.streak=0;head='出戏了！玩家开始刷手机';face='😬';beep(196,.4);try{navigator.vibrate(120);}catch(e){}}
+ if(okS&&okI){dm=12;dc=20+Math.min(S.streak*2,10);S.streak++;S.full++;head='headPerfect';face='🤩';beep(784,.35);}
+ else if(okS){dm=5;dc=8;S.streak=0;head='headSound';face='🙂';beep(523,.25);}
+ else if(okI){dm=2;dc=3;S.streak=0;head='headIntensity';face='🤔';beep(392,.25);}
+ else{dm=-10;dc=0;S.streak=0;head='headMiss';face='😬';beep(196,.4);try{navigator.vibrate(120);}catch(e){}}
  S.best=Math.max(S.best,S.streak);S.morale=Math.max(0,Math.min(100,S.morale+dm));S.coins+=dc;S.round++;hud();
- var last=S.round>=10,bonus=(S.round===3||S.round===7);
- $('main').innerHTML='<div class="fb"><div class="big">'+face+'</div><h2>'+head+'</h2><p>'+b.x+'</p>'
- +'<p class="delta">士气 '+(dm>=0?'+':'')+dm+' · 金币 +'+dc+(S.streak>1?' · 🔥连对 ×'+S.streak:'')+'</p>'
- +'<button class="cast" onclick="'+(last?'ending()':bonus?'bonus()':'render()')+'">'+(last?'🏆 查看今晚的评级':bonus?'🎁 听声辨位 · 奖励关':'▶ 下一幕')+'</button></div>';}
-function bonus(){S.relic=RELICS[Math.floor(Math.random()*3)];hud();
- $('main').innerHTML='<div class="fb"><div class="relic">⛏️</div><h2>听声辨位</h2><p>酒馆地窖里埋着一件遗物。敲一敲，听它的音高——猜猜是什么？猜对 +30 金币。</p>'
- +'<button class="play" onclick="playTone()">🔊 敲一下听听</button><div class="guess">'
- +RELICS.map(function(r,ix){return '<button onclick="guess('+ix+')">'+r.e+' '+r.n+'<small>'+r.d+'</small></button>';}).join('')
+ S.fb={beat:b,face:face,head:head,dm:dm,dc:dc,last:S.round>=10,bonus:(S.round===3||S.round===7)};
+ S.keys=null;showFeedback();}
+function showFeedback(){S.screen='feedback';hud();var f=S.fb;
+ $('main').innerHTML='<div class="fb"><div class="big">'+f.face+'</div><h2>'+t(f.head)+'</h2><p>'+L(f.beat.x)+'</p>'
+ +'<p class="delta">'+t('delta',{dm:(f.dm>=0?'+':'')+f.dm,dc:f.dc})+(S.streak>1?t('deltaStreak',{n:S.streak}):'')+'</p>'
+ +'<button class="cast" onclick="'+(f.last?'ending()':f.bonus?'bonus()':'render()')+'">'+(f.last?t('btnEnding'):f.bonus?t('btnBonus'):t('btnNext'))+'</button></div>';}
+function bonus(){S.relic=RELICS[Math.floor(Math.random()*3)];showBonus();}
+function showBonus(){S.screen='bonus';hud();
+ $('main').innerHTML='<div class="fb"><div class="relic">⛏️</div><h2>'+t('bonusTitle')+'</h2><p>'+t('bonusText')+'</p>'
+ +'<button class="play" onclick="playTone()">'+t('playTone')+'</button><div class="guess">'
+ +RELICS.map(function(r,ix){return '<button onclick="guess('+ix+')">'+r.e+' '+L(r.n)+'<small>'+L(r.d)+'</small></button>';}).join('')
  +'</div><p id="bonusFb"></p></div>';}
 function playTone(){beep(S.relic.f,1.1);setTimeout(function(){beep(S.relic.f*2,.7);},60);}
-function guess(ix){var ok=RELICS[ix]===S.relic;if(ok){S.coins+=30;beep(988,.4);}else beep(220,.35);hud();
- $('main').innerHTML='<div class="fb"><div class="big">'+S.relic.e+'</div><h2>'+(ok?'挖到了！是'+S.relic.n:'是'+S.relic.n+'，猜错啦')+'</h2>'
- +'<p>'+S.relic.n+'的音高是「'+S.relic.d+'」——'+(ok?'你的耳朵就是最好的探测器。+30 金币！':'下次先听清高低再下铲。')+'</p>'
- +'<button class="cast" onclick="render()">▶ 继续讲故事</button></div>';}
-function ending(){hud();var score=S.morale+S.full*4+S.best*2,r,face;
- if(score>=105){r='传奇吟游诗人';face='👑';}else if(score>=85){r='酒馆首席音景师';face='🎻';}
- else if(score>=65){r='靠谱的声音法师';face='🪄';}else if(score>=45){r='见习配乐学徒';face='🎧';}
- else{r='被玩家起哄的 GM';face='🍅';}
- $('main').innerHTML='<div class="fb"><div class="big">'+face+'</div><h2>今晚评级：'+r+'</h2>'
- +'<p>完美音景 '+S.full+'/10 幕 · 最高连对 ×'+S.best+'<br>最终士气 '+S.morale+' · 赚到金币 '+S.coins+' 🪙</p>'
- +'<p>叙述者的情绪就是指挥棒——声音对了，故事自己会走路。</p>'
- +'<button class="cast" onclick="start()">🔄 再开一桌</button></div>';}
-start();
+function guess(ix){var ok=RELICS[ix]===S.relic;if(ok){S.coins+=30;beep(988,.4);}else beep(220,.35);S.guessOk=ok;showGuess();}
+function showGuess(){S.screen='guess';hud();var ok=S.guessOk;
+ $('main').innerHTML='<div class="fb"><div class="big">'+S.relic.e+'</div><h2>'+t(ok?'guessRight':'guessWrong',{name:L(S.relic.n)})+'</h2>'
+ +'<p>'+t('guessText',{name:L(S.relic.n),pitch:L(S.relic.d),tail:t(ok?'guessTailRight':'guessTailWrong')})+'</p>'
+ +'<button class="cast" onclick="render()">'+t('btnContinue')+'</button></div>';}
+function ending(){var score=S.morale+S.full*4+S.best*2,r,face;
+ if(score>=105){r='ratingLegendary';face='👑';}else if(score>=85){r='ratingChief';face='🎻';}
+ else if(score>=65){r='ratingReliable';face='🪄';}else if(score>=45){r='ratingApprentice';face='🎧';}
+ else{r='ratingHeckled';face='🍅';}
+ S.rating=r;S.ratingFace=face;showEnding();}
+function showEnding(){S.screen='ending';hud();
+ $('main').innerHTML='<div class="fb"><div class="big">'+S.ratingFace+'</div><h2>'+t('endingTitle',{rating:t(S.rating)})+'</h2>'
+ +'<p>'+t('endingStats',{full:S.full,best:S.best,morale:S.morale,coins:S.coins})+'</p>'
+ +'<p>'+t('endingNote')+'</p>'
+ +'<button class="cast" onclick="start()">'+t('btnAgain')+'</button></div>';}
+applyI18n();start();
 </script></body></html>

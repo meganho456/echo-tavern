@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>回声酒馆 · 麦克风情绪测试</title>
+<title>Echo Tavern · Microphone Emotion Test</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body {
@@ -57,91 +57,184 @@
   }
   .line .tag { font-size: 12px; color: #f3c969; letter-spacing: 1px; display: block; margin-bottom: 3px; }
   .line.active { border-color: #f3c969; background: rgba(243,201,105,.12); }
+  #langToggle { position: fixed; top: 14px; right: 14px; z-index: 10; flex: none;
+    padding: 9px 13px; font-size: 13.5px; background: rgba(0,0,0,.45);
+    border: 1px solid rgba(243,201,105,.5); color: #f3e9d2; }
   .note { font-size: 12.5px; color: #a98fc4; line-height: 1.75; text-align: center; padding: 0 6px; }
 </style>
 </head>
 <body>
+<button id="langToggle" type="button">EN | 中文</button>
 <div class="app">
-  <h1>🎙️ 回声酒馆</h1>
-  <p class="sub">麦克风情绪测试 · SER 重写版<br>念出旁白，酒馆的音景会跟着你的语气变</p>
+  <h1 data-i18n="h1">🎙️ Echo Tavern</h1>
+  <p class="sub" data-i18n-html="sub">Microphone emotion test · SER rewrite<br>Read the narration aloud, and the tavern soundscape follows your tone</p>
 
   <div class="err" id="errBox"></div>
 
   <div class="card">
     <canvas id="wave" width="760" height="168"></canvas>
     <div class="btnrow">
-      <button id="startBtn">开始录音测试</button>
-      <button id="muteBtn">🔊 音景开</button>
+      <button id="startBtn">Start recording test</button>
+      <button id="muteBtn">🔊 Soundscape on</button>
     </div>
   </div>
 
   <div class="card">
     <div class="tone dim" id="toneBox">
       <div class="emoji" id="toneEmoji">🎧</div>
-      <div class="name" id="toneName">等待说话</div>
+      <div class="name" id="toneName" data-i18n="waiting">Waiting for speech</div>
       <div class="dots" id="toneDots">○○○</div>
     </div>
-    <div class="label"><span>置信度</span><b id="confVal">—</b></div>
+    <div class="label"><span data-i18n="confidence">Confidence</span><b id="confVal">—</b></div>
     <div class="bar"><div id="confFill" style="width:0%"></div></div>
-    <div class="label"><span>唤醒度 arousal（平静 → 激动）</span><b id="aroVal">—</b></div>
+    <div class="label"><span data-i18n="arousal">Arousal (calm → excited)</span><b id="aroVal">—</b></div>
     <div class="bar"><div id="aroFill" style="width:0%"></div></div>
-    <div class="label"><span>效价 valence（低落 → 明亮）</span><b id="valVal">—</b></div>
+    <div class="label"><span data-i18n="valence">Valence (low → bright)</span><b id="valVal">—</b></div>
     <div class="bar"><div id="valFill" style="width:50%"></div></div>
   </div>
 
   <div class="card">
-    <h2>🎚️ 实时韵律特征</h2>
+    <h2 data-i18n="featuresH">🎚️ Live prosody features</h2>
     <div class="grid">
-      <span class="k">音量</span><span class="v" id="fDb">— dB</span>
-      <span class="k">音高</span><span class="v" id="fPitch">— Hz</span>
-      <span class="k">明亮度（谱质心）</span><span class="v" id="fCent">— Hz</span>
-      <span class="k">过零率</span><span class="v" id="fZcr">—</span>
-      <span class="k">能量动态</span><span class="v" id="fDyn">—</span>
-      <span class="k">发声占比</span><span class="v" id="fVoiced">—</span>
+      <span class="k" data-i18n="fVolume">Volume</span><span class="v" id="fDb">— dB</span>
+      <span class="k" data-i18n="fPitch">Pitch</span><span class="v" id="fPitch">— Hz</span>
+      <span class="k" data-i18n="fBrightness">Brightness (spectral centroid)</span><span class="v" id="fCent">— Hz</span>
+      <span class="k" data-i18n="fZcr">Zero-crossing rate</span><span class="v" id="fZcr">—</span>
+      <span class="k" data-i18n="fDynamics">Energy dynamics</span><span class="v" id="fDyn">—</span>
+      <span class="k" data-i18n="fVoiced">Voiced ratio</span><span class="v" id="fVoiced">—</span>
     </div>
   </div>
 
   <div class="card params">
-    <h2>🪕 建议音景（codebook v2）</h2>
-    <div class="label"><span>速度 tempo</span><b id="pTempo">— BPM</b></div>
+    <h2 data-i18n="soundscapeH">🪕 Suggested soundscape (codebook v2)</h2>
+    <div class="label"><span data-i18n="pTempoLabel">Tempo</span><b id="pTempo">— BPM</b></div>
     <div class="pbar"><div id="pTempoBar" style="width:0%"></div></div>
-    <div class="label"><span>密度 density</span><b id="pDensity">—</b></div>
+    <div class="label"><span data-i18n="pDensityLabel">Density</span><b id="pDensity">—</b></div>
     <div class="pbar"><div id="pDensityBar" style="width:0%"></div></div>
-    <div class="label"><span>亮度 brightness</span><b id="pBright">—</b></div>
+    <div class="label"><span data-i18n="pBrightLabel">Brightness</span><b id="pBright">—</b></div>
     <div class="pbar"><div id="pBrightBar" style="width:0%"></div></div>
-    <p class="layers" id="pLayers">开始说话后，这里会显示匹配的音景层。</p>
+    <p class="layers" id="pLayers" data-i18n="layersDefault">Once you start speaking, the matching soundscape layers will show here.</p>
   </div>
 
   <div class="card">
-    <h2>📜 朗读测试台词（点一条，入戏念出来）</h2>
-    <div class="line"><span class="tag">🌿 平静旁白 · 轻声慢读</span>「夜幕降临，冒险者们在篝火旁坐下，远处传来潺潺的溪水声，一切都很安宁。」</div>
-    <div class="line"><span class="tag">🌑 紧张追逐 · 压低声音、越念越快</span>「快跑！身后的脚步声越来越近了——别回头，桥就在前面，千万别停下！」</div>
-    <div class="line"><span class="tag">🎻 欢乐庆典 · 放开嗓子笑出来</span>「我们赢啦！巨龙被打败了！今晚酒馆所有人的酒，我请客——干杯！」</div>
-    <div class="line"><span class="tag">🌧️ 悲伤告别 · 放慢、带一点哽咽</span>「对不起……我没能陪你走完最后这一程。答应我，替我看看明天的日出。」</div>
-    <div class="line"><span class="tag">😱 恐惧尖叫 · 声音发抖、气息急促</span>「它……它就在门后面！我听见它的呼吸了——别开门，求你别开门！」</div>
-    <div class="line"><span class="tag">🤣 幽默吐槽 · 笑着念</span>「伟大的勇者啊，你刚才那一剑……砍中了自己的影子。影子表示很受伤。」</div>
+    <h2 data-i18n="linesH">📜 Read-aloud test lines (tap one, then read it in character)</h2>
+    <div class="line"><span class="tag" data-i18n="line1tag">🌿 Calm narration · soft and slow</span><span data-i18n="line1">“Night falls, and the adventurers settle by the campfire. A stream murmurs in the distance, and all is peaceful.”</span></div>
+    <div class="line"><span class="tag" data-i18n="line2tag">🌑 Tense chase · low voice, faster and faster</span><span data-i18n="line2">“Run! The footsteps behind us are getting closer—don’t look back, the bridge is just ahead, whatever you do, don’t stop!”</span></div>
+    <div class="line"><span class="tag" data-i18n="line3tag">🎻 Joyful celebration · open up and laugh</span><span data-i18n="line3">“We won! The dragon is defeated! Tonight, drinks for everyone in the tavern are on me—cheers!”</span></div>
+    <div class="line"><span class="tag" data-i18n="line4tag">🌧️ Sad farewell · slow down, a catch in your voice</span><span data-i18n="line4">“I’m sorry… I couldn’t walk this last stretch with you. Promise me you’ll watch tomorrow’s sunrise for me.”</span></div>
+    <div class="line"><span class="tag" data-i18n="line5tag">😱 Fearful scream · trembling voice, quick breaths</span><span data-i18n="line5">“It… it’s right behind the door! I can hear it breathing—don’t open the door, please, don’t open it!”</span></div>
+    <div class="line"><span class="tag" data-i18n="line6tag">🤣 Humorous quip · read it laughing</span><span data-i18n="line6">“O mighty hero, that sword stroke just now… hit your own shadow. The shadow is deeply hurt.”</span></div>
   </div>
 
-  <p class="note">🔒 隐私：所有分析都在这台设备上完成，音频不会上传、不会保存。<br>
-  这是韵律基线（与 Python 版同一套公式），不是训练好的情绪模型；<br>
-  emotion2vec+ / SenseVoice 后端接上后，判定会更准。<br>
-  建议戴耳机测试，避免音景声被麦克风收回去。</p>
+  <p class="note" data-i18n-html="note">🔒 Privacy: all analysis happens on this device; audio is never uploaded or saved.<br>
+  This is a prosody baseline (the same formulas as the Python version), not a trained emotion model;<br>
+  once the emotion2vec+ / SenseVoice backend is connected, detection will be more accurate.<br>
+  Headphones are recommended, so the soundscape isn’t picked back up by the microphone.</p>
 </div>
 
 <script>
 "use strict";
+/* ===== i18n: English default, Chinese secondary (?lang= > localStorage > en) ===== */
+const I18N = {
+en:{
+  title:"Echo Tavern · Microphone Emotion Test",
+  h1:"🎙️ Echo Tavern",
+  sub:"Microphone emotion test · SER rewrite<br>Read the narration aloud, and the tavern soundscape follows your tone",
+  start:"Start recording test", stop:"⏹ Stop test",
+  muteOn:"🔊 Soundscape on", muteOff:"🔇 Soundscape off",
+  waiting:"Waiting for speech",
+  confidence:"Confidence",
+  arousal:"Arousal (calm → excited)",
+  valence:"Valence (low → bright)",
+  featuresH:"🎚️ Live prosody features",
+  fVolume:"Volume", fPitch:"Pitch", fBrightness:"Brightness (spectral centroid)",
+  fZcr:"Zero-crossing rate", fDynamics:"Energy dynamics", fVoiced:"Voiced ratio",
+  soundscapeH:"🪕 Suggested soundscape (codebook v2)",
+  pTempoLabel:"Tempo", pDensityLabel:"Density", pBrightLabel:"Brightness",
+  layersDefault:"Once you start speaking, the matching soundscape layers will show here.",
+  layersPrefix:"Soundscape layers: ",
+  linesH:"📜 Read-aloud test lines (tap one, then read it in character)",
+  line1tag:"🌿 Calm narration · soft and slow", line1:"“Night falls, and the adventurers settle by the campfire. A stream murmurs in the distance, and all is peaceful.”",
+  line2tag:"🌑 Tense chase · low voice, faster and faster", line2:"“Run! The footsteps behind us are getting closer—don’t look back, the bridge is just ahead, whatever you do, don’t stop!”",
+  line3tag:"🎻 Joyful celebration · open up and laugh", line3:"“We won! The dragon is defeated! Tonight, drinks for everyone in the tavern are on me—cheers!”",
+  line4tag:"🌧️ Sad farewell · slow down, a catch in your voice", line4:"“I’m sorry… I couldn’t walk this last stretch with you. Promise me you’ll watch tomorrow’s sunrise for me.”",
+  line5tag:"😱 Fearful scream · trembling voice, quick breaths", line5:"“It… it’s right behind the door! I can hear it breathing—don’t open the door, please, don’t open it!”",
+  line6tag:"🤣 Humorous quip · read it laughing", line6:"“O mighty hero, that sword stroke just now… hit your own shadow. The shadow is deeply hurt.”",
+  note:"🔒 Privacy: all analysis happens on this device; audio is never uploaded or saved.<br>This is a prosody baseline (the same formulas as the Python version), not a trained emotion model;<br>once the emotion2vec+ / SenseVoice backend is connected, detection will be more accurate.<br>Headphones are recommended, so the soundscape isn’t picked back up by the microphone.",
+  micUnsupported:"This browser/page environment does not support the microphone (getUserMedia unavailable). Please open this file directly in a browser on this device, or via an https link — in embedded previews the microphone is often blocked.",
+  audioInitFail:"Audio initialization failed: ",
+  micFailPre:"🎙️ The microphone did not open (", unknownError:"unknown error",
+  micHintDefault:"Please check the microphone permission in the browser address bar, allow it, and try again.",
+  micHintNotFound:"No microphone device was found.",
+  micHintNotReadable:"The microphone is in use by another app — close it and try again.",
+  micFailPost:"<br>If you opened this in an embedded chat preview, the microphone is usually blocked — save the file and open it directly in a browser, or use an https link."
+},
+zh:{
+  title:"回声酒馆 · 麦克风情绪测试",
+  h1:"🎙️ 回声酒馆",
+  sub:"麦克风情绪测试 · SER 重写版<br>念出旁白，酒馆的音景会跟着你的语气变",
+  start:"开始录音测试", stop:"⏹ 停止测试",
+  muteOn:"🔊 音景开", muteOff:"🔇 音景关",
+  waiting:"等待说话",
+  confidence:"置信度",
+  arousal:"唤醒度 arousal（平静 → 激动）",
+  valence:"效价 valence（低落 → 明亮）",
+  featuresH:"🎚️ 实时韵律特征",
+  fVolume:"音量", fPitch:"音高", fBrightness:"明亮度（谱质心）",
+  fZcr:"过零率", fDynamics:"能量动态", fVoiced:"发声占比",
+  soundscapeH:"🪕 建议音景（codebook v2）",
+  pTempoLabel:"速度 tempo", pDensityLabel:"密度 density", pBrightLabel:"亮度 brightness",
+  layersDefault:"开始说话后，这里会显示匹配的音景层。",
+  layersPrefix:"音景层：",
+  linesH:"📜 朗读测试台词（点一条，入戏念出来）",
+  line1tag:"🌿 平静旁白 · 轻声慢读", line1:"「夜幕降临，冒险者们在篝火旁坐下，远处传来潺潺的溪水声，一切都很安宁。」",
+  line2tag:"🌑 紧张追逐 · 压低声音、越念越快", line2:"「快跑！身后的脚步声越来越近了——别回头，桥就在前面，千万别停下！」",
+  line3tag:"🎻 欢乐庆典 · 放开嗓子笑出来", line3:"「我们赢啦！巨龙被打败了！今晚酒馆所有人的酒，我请客——干杯！」",
+  line4tag:"🌧️ 悲伤告别 · 放慢、带一点哽咽", line4:"「对不起……我没能陪你走完最后这一程。答应我，替我看看明天的日出。」",
+  line5tag:"😱 恐惧尖叫 · 声音发抖、气息急促", line5:"「它……它就在门后面！我听见它的呼吸了——别开门，求你别开门！」",
+  line6tag:"🤣 幽默吐槽 · 笑着念", line6:"「伟大的勇者啊，你刚才那一剑……砍中了自己的影子。影子表示很受伤。」",
+  note:"🔒 隐私：所有分析都在这台设备上完成，音频不会上传、不会保存。<br>这是韵律基线（与 Python 版同一套公式），不是训练好的情绪模型；<br>emotion2vec+ / SenseVoice 后端接上后，判定会更准。<br>建议戴耳机测试，避免音景声被麦克风收回去。",
+  micUnsupported:"这个浏览器/页面环境不支持麦克风（getUserMedia 不可用）。请用 https 链接或在本机浏览器直接打开这个文件再试，内嵌预览里麦克风常被拦截。",
+  audioInitFail:"音频初始化失败：",
+  micFailPre:"🎙️ 麦克风没有打开（", unknownError:"未知错误",
+  micHintDefault:"请检查浏览器地址栏的麦克风权限，允许后重试。",
+  micHintNotFound:"没有找到麦克风设备。",
+  micHintNotReadable:"麦克风正被其他应用占用，关掉它再试。",
+  micFailPost:"<br>如果是在聊天内嵌预览里打开的，麦克风通常会被拦截——请把文件存下来用浏览器直接打开，或用 https 链接访问。"
+}};
+let LANG = (function(){
+  try{
+    var q = new URLSearchParams(location.search).get("lang");
+    if(q === "zh" || q === "en") return q;
+    var saved = localStorage.getItem("echoTavernLang");
+    if(saved === "zh" || saved === "en") return saved;
+  }catch(e){}
+  return "en";
+})();
+function t(k){ return (I18N[LANG] && I18N[LANG][k]) || I18N.en[k] || k; }
+function applyI18n(){
+  document.documentElement.lang = LANG === "zh" ? "zh-CN" : "en";
+  document.title = t("title");
+  document.querySelectorAll("[data-i18n]").forEach(function(el){ el.textContent = t(el.getAttribute("data-i18n")); });
+  document.querySelectorAll("[data-i18n-html]").forEach(function(el){ el.innerHTML = t(el.getAttribute("data-i18n-html")); });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(function(el){ el.placeholder = t(el.getAttribute("data-i18n-placeholder")); });
+  document.querySelectorAll("[data-i18n-title]").forEach(function(el){ el.title = t(el.getAttribute("data-i18n-title")); });
+  document.querySelectorAll("[data-i18n-aria]").forEach(function(el){ el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria"))); });
+  if(typeof refreshDynamic === "function") refreshDynamic();
+}
+
 /* ===== codebook v2 (mirrors ser-rewrite/codebook_v2.json) ===== */
 var TONES = {
-  calm:     { zh:"平静", emoji:"🌿", valence: 0.20, arousal:0.15, base:{tempo:60,  density:0.25, brightness:0.35, gainDb:-14}, layers:"柔和铺底 · 远处鸟鸣 · 潺潺溪水" },
-  joy:      { zh:"欢乐", emoji:"🎻", valence: 0.85, arousal:0.70, base:{tempo:112, density:0.65, brightness:0.80, gainDb:-8 }, layers:"鲁特琴旋律 · 酒馆人声 · 手鼓" },
-  tense:    { zh:"紧张", emoji:"🌑", valence:-0.35, arousal:0.80, base:{tempo:96,  density:0.55, brightness:0.45, gainDb:-10}, layers:"低音弦乐 · 心跳鼓 · 风声" },
-  sad:      { zh:"悲伤", emoji:"🌧️", valence:-0.80, arousal:0.25, base:{tempo:52,  density:0.20, brightness:0.25, gainDb:-16}, layers:"大提琴独奏 · 雨声 · 远钟" },
-  angry:    { zh:"愤怒", emoji:"🔥", valence:-0.75, arousal:0.95, base:{tempo:140, density:0.85, brightness:0.70, gainDb:-5 }, layers:"战鼓 · 铜管重击 · 雷声" },
-  surprise: { zh:"惊讶", emoji:"✨", valence: 0.30, arousal:0.90, base:{tempo:120, density:0.60, brightness:0.90, gainDb:-7 }, layers:"竖琴滑奏 · 风铃 · 静默后一击" },
-  fear:     { zh:"恐惧", emoji:"😱", valence:-0.55, arousal:0.88, base:{tempo:88,  density:0.40, brightness:0.30, gainDb:-9 }, layers:"不协和弦乐 · 吱呀木门 · 低频脉冲" },
-  disgust:  { zh:"厌恶", emoji:"🤢", valence:-0.70, arousal:0.55, base:{tempo:70,  density:0.35, brightness:0.30, gainDb:-12}, layers:"冒泡沼泽 · 苍蝇嗡嗡 · 闷号角" },
-  awe:      { zh:"敬畏", emoji:"🌌", valence: 0.45, arousal:0.45, base:{tempo:66,  density:0.40, brightness:0.65, gainDb:-11}, layers:"合唱铺底 · 水晶风铃 · 深沉钟声" },
-  humor:    { zh:"幽默", emoji:"🤣", valence: 0.75, arousal:0.55, base:{tempo:124, density:0.60, brightness:0.85, gainDb:-8 }, layers:"拨弦 · 滑音哨 · 酒馆笑声" }
+  calm:     { zh:"平静", en:"Calm", emoji:"🌿", valence: 0.20, arousal:0.15, base:{tempo:60,  density:0.25, brightness:0.35, gainDb:-14}, layers:"柔和铺底 · 远处鸟鸣 · 潺潺溪水", layersEn:"Soft pad · distant birdsong · murmuring stream" },
+  joy:      { zh:"欢乐", en:"Joy", emoji:"🎻", valence: 0.85, arousal:0.70, base:{tempo:112, density:0.65, brightness:0.80, gainDb:-8 }, layers:"鲁特琴旋律 · 酒馆人声 · 手鼓", layersEn:"Lute melody · tavern chatter · hand drum" },
+  tense:    { zh:"紧张", en:"Tense", emoji:"🌑", valence:-0.35, arousal:0.80, base:{tempo:96,  density:0.55, brightness:0.45, gainDb:-10}, layers:"低音弦乐 · 心跳鼓 · 风声", layersEn:"Low strings · heartbeat drum · wind" },
+  sad:      { zh:"悲伤", en:"Sad", emoji:"🌧️", valence:-0.80, arousal:0.25, base:{tempo:52,  density:0.20, brightness:0.25, gainDb:-16}, layers:"大提琴独奏 · 雨声 · 远钟", layersEn:"Solo cello · rain · distant bell" },
+  angry:    { zh:"愤怒", en:"Angry", emoji:"🔥", valence:-0.75, arousal:0.95, base:{tempo:140, density:0.85, brightness:0.70, gainDb:-5 }, layers:"战鼓 · 铜管重击 · 雷声", layersEn:"War drums · brass hits · thunder" },
+  surprise: { zh:"惊讶", en:"Surprise", emoji:"✨", valence: 0.30, arousal:0.90, base:{tempo:120, density:0.60, brightness:0.90, gainDb:-7 }, layers:"竖琴滑奏 · 风铃 · 静默后一击", layersEn:"Harp glissando · wind chimes · one strike after silence" },
+  fear:     { zh:"恐惧", en:"Fear", emoji:"😱", valence:-0.55, arousal:0.88, base:{tempo:88,  density:0.40, brightness:0.30, gainDb:-9 }, layers:"不协和弦乐 · 吱呀木门 · 低频脉冲", layersEn:"Dissonant strings · creaking wooden door · low pulse" },
+  disgust:  { zh:"厌恶", en:"Disgust", emoji:"🤢", valence:-0.70, arousal:0.55, base:{tempo:70,  density:0.35, brightness:0.30, gainDb:-12}, layers:"冒泡沼泽 · 苍蝇嗡嗡 · 闷号角", layersEn:"Bubbling swamp · buzzing flies · muffled horn" },
+  awe:      { zh:"敬畏", en:"Awe", emoji:"🌌", valence: 0.45, arousal:0.45, base:{tempo:66,  density:0.40, brightness:0.65, gainDb:-11}, layers:"合唱铺底 · 水晶风铃 · 深沉钟声", layersEn:"Choir pad · crystal chimes · deep bell" },
+  humor:    { zh:"幽默", en:"Humor", emoji:"🤣", valence: 0.75, arousal:0.55, base:{tempo:124, density:0.60, brightness:0.85, gainDb:-8 }, layers:"拨弦 · 滑音哨 · 酒馆笑声", layersEn:"Plucked strings · slide whistle · tavern laughter" }
 };
 var INTENSITY_MOD = {
   1:{tempo:-8,  density:-0.15, brightness:-0.10, gainDb:-4},
@@ -297,10 +390,14 @@ function musicStep(ctx, dest){
 
 /* ===== page wiring ===== */
 var $ = function(id){ return document.getElementById(id); };
+function toneName(key){ return LANG === "zh" ? TONES[key].zh : TONES[key].en; }
+var lastToneKey = null; /* for language re-render of tone name / layers */
 var state = { running:false, ctx:null, stream:null, analyser:null,
               raf:null, timer:null, smoothV:null, smoothA:null };
 
-function showError(msg){ var b = $("errBox"); b.innerHTML = msg; b.style.display = "block"; }
+var errorFn = null; /* renderer so errors re-translate on toggle */
+function showError(msg){ errorFn = (typeof msg === "function") ? msg : function(){ return msg; };
+  var b = $("errBox"); b.innerHTML = errorFn(); b.style.display = "block"; }
 function hideError(){ $("errBox").style.display = "none"; }
 
 function drawWave(){
@@ -363,11 +460,12 @@ function analyse(){
     state.smoothA += 0.45 * (va.arousal - state.smoothA);
   }
   var r = classifyVA(state.smoothV, state.smoothA);
-  var t = TONES[r.tone], p = soundscapeParams(r.tone, r.intensity);
+  var tn = TONES[r.tone], p = soundscapeParams(r.tone, r.intensity);
 
   $("toneBox").classList.remove("dim");
-  $("toneEmoji").textContent = t.emoji;
-  $("toneName").textContent  = t.zh;
+  $("toneEmoji").textContent = tn.emoji;
+  $("toneName").textContent  = toneName(r.tone);
+  lastToneKey = r.tone;
   $("toneDots").textContent  = "●".repeat(r.intensity) + "○".repeat(3 - r.intensity);
   $("confVal").textContent   = Math.round(r.confidence * 100) + "%";
   $("confFill").style.width  = (r.confidence * 100) + "%";
@@ -382,7 +480,7 @@ function analyse(){
   $("pDensityBar").style.width = (p.density * 100) + "%";
   $("pBright").textContent     = p.brightness.toFixed(2);
   $("pBrightBar").style.width  = (p.brightness * 100) + "%";
-  $("pLayers").textContent     = "音景层：" + t.layers;
+  $("pLayers").textContent     = t("layersPrefix") + (LANG === "zh" ? TONES[r.tone].layers : TONES[r.tone].layersEn);
 
   music.params = p;
   music.valence = state.smoothV;
@@ -398,7 +496,7 @@ function stopAll(){
   state.ctx = state.stream = state.analyser = null;
   state.smoothV = state.smoothA = null;
   var btn = $("startBtn");
-  btn.textContent = "开始录音测试"; btn.classList.remove("on");
+  btn.textContent = t("start"); btn.classList.remove("on");
   $("toneBox").classList.add("dim");
   drawWave();
 }
@@ -406,8 +504,7 @@ function stopAll(){
 function startAll(){
   hideError();
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-    showError("这个浏览器/页面环境不支持麦克风（getUserMedia 不可用）。" +
-              "请用 https 链接或在本机浏览器直接打开这个文件再试，内嵌预览里麦克风常被拦截。");
+    showError(function(){ return t("micUnsupported"); });
     return;
   }
   navigator.mediaDevices.getUserMedia({
@@ -424,21 +521,21 @@ function startAll(){
       src.connect(state.analyser); /* analysis only — mic is NOT routed to speakers */
       state.running = true;
       var btn = $("startBtn");
-      btn.textContent = "⏹ 停止测试"; btn.classList.add("on");
+      btn.textContent = t("stop"); btn.classList.add("on");
       drawWave();
       analyse();
       state.timer = setInterval(analyse, 250);
       if (!music.muted) musicStep(state.ctx, state.ctx.destination);
     } catch (e) {
-      showError("音频初始化失败：" + e.message);
+      showError(function(){ return t("audioInitFail") + e.message; });
       stream.getTracks().forEach(function(tr){ tr.stop(); });
     }
   }).catch(function(err){
-    var hint = "请检查浏览器地址栏的麦克风权限，允许后重试。";
-    if (err && err.name === "NotFoundError") hint = "没有找到麦克风设备。";
-    if (err && err.name === "NotReadableError") hint = "麦克风正被其他应用占用，关掉它再试。";
-    showError("🎙️ 麦克风没有打开（" + (err && err.name ? err.name : "未知错误") + "）。" + hint +
-              "<br>如果是在聊天内嵌预览里打开的，麦克风通常会被拦截——请把文件存下来用浏览器直接打开，或用 https 链接访问。");
+    var hintKey = "micHintDefault";
+    if (err && err.name === "NotFoundError") hintKey = "micHintNotFound";
+    if (err && err.name === "NotReadableError") hintKey = "micHintNotReadable";
+    showError(function(){ return t("micFailPre") + (err && err.name ? err.name : t("unknownError")) +
+              (LANG === "zh" ? "）。" : "). ") + t(hintKey) + t("micFailPost"); });
   });
 }
 
@@ -447,7 +544,7 @@ $("startBtn").addEventListener("click", function(){
 });
 $("muteBtn").addEventListener("click", function(){
   music.muted = !music.muted;
-  this.textContent = music.muted ? "🔇 音景关" : "🔊 音景开";
+  this.textContent = music.muted ? t("muteOff") : t("muteOn");
   this.classList.toggle("muted", music.muted);
   if (music.muted && music.timer) clearTimeout(music.timer);
   if (!music.muted && state.running && state.ctx) musicStep(state.ctx, state.ctx.destination);
@@ -459,6 +556,22 @@ lines.forEach(function(el){
     el.classList.add("active");
   });
 });
+function refreshDynamic(){
+  $("startBtn").textContent = state.running ? t("stop") : t("start");
+  $("muteBtn").textContent = music.muted ? t("muteOff") : t("muteOn");
+  if (lastToneKey){
+    $("toneName").textContent = toneName(lastToneKey);
+    $("pLayers").textContent = t("layersPrefix") +
+      (LANG === "zh" ? TONES[lastToneKey].layers : TONES[lastToneKey].layersEn);
+  }
+  if (errorFn && $("errBox").style.display === "block") $("errBox").innerHTML = errorFn();
+}
+$("langToggle").addEventListener("click", function(){
+  LANG = (LANG === "zh") ? "en" : "zh";
+  try{ localStorage.setItem("echoTavernLang", LANG); }catch(e){}
+  applyI18n();
+});
+applyI18n();
 drawWave();
 </script>
 </body>
